@@ -109,7 +109,7 @@ HISTORIAL.md  → historial de tareas cerradas (leer solo si hace falta contexto
 ## Estado actual (solo el estado vivo — al cerrar tareas, resumir aquí y archivar el detalle en HISTORIAL.md)
 _Última actualización: 2026-12-01 (web móvil; escritorio v1.39.3). Consultar también HISTORIAL.md y los últimos commits._
 
-- **Marcas de días anteriores (2026-12-01, web móvil):** Iniciar, En curso y Anotar muestran bajo cada opción cuántas veces la marcó ese alumno antes de la fecha de la práctica. Siete opciones nuevas de «Qué se ha trabajado» y 18 zonas de Ourense añadidas a la cuenta desde Ajustes. Sin migraciones.
+- **Marcas de días anteriores (2026-12-01, web publicada):** Iniciar, En curso y Anotar muestran bajo cada opción cuántas veces la marcó ese alumno antes de la fecha de la práctica. Siete opciones nuevas de «Qué se ha trabajado» y 18 zonas de Ourense añadidas a la cuenta desde Ajustes, verificadas con sesión en producción. Sin migraciones.
 
 - **Práctica activa en Hoy (2026-11-20, web publicada):** cápsula con el alumno, el estado y el cronómetro efectivo, accesible de un toque desde el nuevo botón «Hoy» de En curso. La onda lateral y el anillo respetan «Reducir movimiento». Funciona sin cobertura.
 
