@@ -201,7 +201,7 @@ export const CLAVES_PRACTICA_MOVIL = ['firma', 'trabajado', 'tipo_detalle', 'hor
 // la imagen de cada una.
 export const COLUMNAS_PRACTICA_LISTA = 'trabajado, tipo_detalle, hora_fin, zonas, firmada, fraccion';
 
-// Zonas recorridas: lista corta de textos (las configura el escritorio).
+// Etiquetas de zonas recorridas y maniobras, sin repetir.
 export function limpiarZonas(v) {
   if (!Array.isArray(v)) return [];
   const vistas = new Set();

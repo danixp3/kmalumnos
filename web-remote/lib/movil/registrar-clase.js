@@ -139,7 +139,7 @@ export default async function handler(req, res) {
 
   const tipoClase = req.body && req.body.tipo === 'pista' ? 'pista' : 'circulacion';   // pista = maniobras en circuito
   const obs = typeof observacion === 'string' ? observacion.trim().slice(0, 500) : '';
-  const lista = Array.isArray(trabajado) ? trabajado.filter(t => typeof t === 'string').map(t => t.trim().slice(0, 40)).filter(Boolean).slice(0, 12) : [];
+  const lista = limpiarZonas(trabajado);
   const zonasLimpias = limpiarZonas(zonas);
   const marca = anotada ? MARCA_ANOTADA : (km_calculado ? MARCA_KM_AUTO : null);
   const ahora = new Date().toISOString();

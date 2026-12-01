@@ -27,6 +27,29 @@ const base = () => ({
 const hoy = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
 const ini = (extra = {}) => ({ alumno_id: 2, vehiculo_id: 1, km_inicial: 1000, tipo: 'pista', tipo_detalle: 'Maniobras', fecha: hoy(), hora_inicio: '10:03', profesor_id: 1, ...extra });
 
+test('practicas-alumno: marcas por día, una vez por sesión y solo del alumno y su empresa', async () => {
+  const datos = base();
+  const anterior = datos.practicas[0];
+  const marca = { ...anterior, zonas: ['Portovello', 'portovello'], trabajado: ['Glorietas', 'Semáforos'], updated_at: '2026-09-28T10:00:00Z' };
+  datos.practicas = [
+    marca,
+    { ...marca, id: 2, km_inicial: 1000, km_final: 1020 },
+    { ...marca, id: 3, updated_at: '2026-09-28T11:00:00Z', zonas: ['Portovello'], trabajado: [] },
+    { ...marca, id: 4, fecha: '2026-09-29', km_inicial: 0, km_final: 0, zonas: ['Paco Paz'], trabajado: ['Glorietas'] },
+    { ...marca, id: 5, fecha: '2026-09-30', km_final: 0, zonas: ['En curso'] },
+    { ...marca, id: 6, fecha: '2026-09-30', deleted: true },
+    { ...marca, id: 7, fecha: '2026-09-30', empresa_id: 'otra' },
+    { ...marca, id: 8, fecha: '2026-09-30', alumno_id: 2 }
+  ];
+  reiniciar(datos);
+  const respuesta = await llamar('practicas-alumno', { method: 'GET', query: { alumno_id: '1', marcas: '1' } });
+  assert.equal(respuesta.status, 200);
+  assert.deepEqual(respuesta.json.dias, [
+    { fecha: '2026-09-28', zonas: { portovello: 2 }, trabajado: { glorietas: 1, semáforos: 1 } },
+    { fecha: '2026-09-29', zonas: { 'paco paz': 1 }, trabajado: { glorietas: 1 } }
+  ]);
+});
+
 test('iniciar-practica: crea la práctica en curso (km final 0) y avisa de la continuidad', async () => {
   reiniciar(base());
   const r = await llamar('iniciar-practica', { body: ini() });
@@ -96,6 +119,27 @@ test('finalizar-practica: km final debe ser mayor que el inicial y razonable', a
   assert.equal((await llamar('finalizar-practica', { body: { practica_id, km_final: 900 } })).status, 400);
   assert.equal((await llamar('finalizar-practica', { body: { practica_id, km_final: 5000 } })).status, 400);
   assert.equal((await llamar('finalizar-practica', { body: { practica_id: 999, km_final: 1010 } })).status, 404);
+});
+
+test('finalizar-practica: guarda las 15 opciones de lo trabajado cuando se eligen todas', async () => {
+  reiniciar(base());
+  const { json: { practica_id } } = await llamar('iniciar-practica', { body: ini() });
+  const trabajado = ['Incorporaciones', 'Glorietas', 'Cambios de carril', 'Adelantamientos', 'Estacionamiento',
+    'Pasos de peatones', 'Prioridades', 'Marcha atrás', 'Carriles de aceleración y deceleración',
+    'Estacionamiento en línea', 'Estacionamiento en batería', 'Giros en intersecciones', 'Semáforos',
+    'Cambios de sentido', 'Carriles de espera'];
+  const r = await llamar('finalizar-practica', { body: { practica_id, km_final: 1018, trabajado } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(BD.tablas.practicas.find(p => p.id === practica_id).trabajado, trabajado);
+});
+
+test('practica sin cronómetro: las zonas marcadas entran en el historial aunque falten los km', async () => {
+  reiniciar(base());
+  const fecha = hoy();
+  const r = await llamar('practica', { body: { alumno_id: 1, fecha, zonas: ['Portovello'] } });
+  assert.equal(r.status, 200);
+  const historial = await llamar('practicas-alumno', { method: 'GET', query: { alumno_id: '1', marcas: '1' } });
+  assert.deepEqual(historial.json.dias, [{ fecha, zonas: { portovello: 1 }, trabajado: {} }]);
 });
 
 test('finalizar-practica: sin las columnas del flujo móvil guarda km y nota y avisa de que no se guardó lo demás', async () => {

@@ -15,6 +15,7 @@ test('claveCache: solo cachea las lecturas necesarias y no depende de «hoy»', 
   assert.equal(Offline.claveCache('/api/hoy?profesor_id=3&hoy=2026-10-07&fecha=2026-10-06'), '/api/hoy?fecha=2026-10-06&profesor_id=3');
   assert.equal(Offline.claveCache('/api/practica-detalle?id=5'), null);
   assert.equal(Offline.claveCache('/api/practicas-alumno?alumno_id=2'), null);
+  assert.equal(Offline.claveCache('/api/practicas-alumno?marcas=1&alumno_id=2'), '/api/practicas-alumno?alumno_id=2&marcas=1');
 });
 
 test('caché: guarda y devuelve la última respuesta; se queda con las más recientes', async () => {

@@ -143,7 +143,7 @@ export default async function handler(req, res) {
   const cambios = { km_final: kmVal.value, updated_at: new Date().toISOString() };
   const obs = typeof observacion === 'string' ? observacion.trim().slice(0, 500) : '';
   if (obs) cambios.nota = practica.nota ? `${practica.nota} ${obs}` : obs;
-  const lista = Array.isArray(trabajado) ? trabajado.filter(t => typeof t === 'string').map(t => t.trim().slice(0, 40)).filter(Boolean).slice(0, 12) : [];
+  const lista = limpiarZonas(trabajado);
   if (lista.length) cambios.trabajado = lista;
   if (hhmmValido(hora_fin)) cambios.hora_fin = hora_fin;
   if (Array.isArray(zonas)) cambios.zonas = limpiarZonas(zonas); // [] = el profesor las desmarcó todas

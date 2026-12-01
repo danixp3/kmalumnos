@@ -1,7 +1,47 @@
 import {
   setCorsHeaders, requireAuth, validators, getSupabase, withRetry, handleSupabaseError,
-  COLUMNAS_PRACTICA_BASE, COLUMNAS_PRACTICA_LISTA, esErrorColumnaInexistente, clasesDe, traerTodo, hoyEspana
+  COLUMNAS_PRACTICA_BASE, COLUMNAS_PRACTICA_LISTA, esErrorColumnaInexistente, clasesDe, traerTodo, hoyEspana, conFallbackColumnas,
+  limpiarZonas
 } from './_utils.js';
+
+async function leerMarcas(supabase, alumnoId, empresaId, res) {
+  res.setHeader('Cache-Control', 'private, no-store');
+  const { res: resultado, degradado } = await conFallbackColumnas(conOpc => conOpc
+    ? withRetry(() => traerTodo(() => supabase.from('practicas')
+      .select('id, fecha, source, vehiculo_id, profesor_id, km_inicial, km_final, updated_at, zonas, trabajado')
+      .eq('alumno_id', alumnoId).eq('empresa_id', empresaId).eq('deleted', false).order('id')))
+    : Promise.resolve({ data: [], error: null }));
+  if (handleSupabaseError(resultado.error, res, 'Error al obtener las marcas de prácticas')) return;
+  if (degradado) return res.status(200).json({ ok: true, dias: [] });
+
+  const sesiones = new Map();
+  for (const p of resultado.data || []) {
+    if (!p.fecha || (p.km_inicial > 0 && !p.km_final)) continue;
+    const zonas = limpiarZonas(p.zonas);
+    const trabajado = limpiarZonas(p.trabajado);
+    if (!zonas.length && !trabajado.length) continue;
+    // El móvil copia las marcas y el instante de guardado a cada fila de una sesión.
+    const clave = p.source === 'web-remote' && p.updated_at
+      ? JSON.stringify([p.fecha, p.vehiculo_id, p.profesor_id, p.updated_at])
+      : p.id;
+    if (!sesiones.has(clave)) sesiones.set(clave, { fecha: p.fecha, zonas: new Set(), trabajado: new Set() });
+    const sesion = sesiones.get(clave);
+    for (const zona of zonas) sesion.zonas.add(zona.toLowerCase());
+    for (const tarea of trabajado) sesion.trabajado.add(tarea.toLowerCase());
+  }
+  const dias = new Map();
+  for (const sesion of sesiones.values()) {
+    const { fecha } = sesion;
+    if (!dias.has(fecha)) dias.set(fecha, { zonas: new Map(), trabajado: new Map() });
+    const dia = dias.get(fecha);
+    for (const campo of ['zonas', 'trabajado']) {
+      for (const marca of sesion[campo]) dia[campo].set(marca, (dia[campo].get(marca) || 0) + 1);
+    }
+  }
+  return res.status(200).json({ ok: true, dias: [...dias].map(([fecha, dia]) => ({
+    fecha, zonas: Object.fromEntries(dia.zonas), trabajado: Object.fromEntries(dia.trabajado)
+  })) });
+}
 
 // Ficha de un alumno para el móvil: datos básicos, totales, TODAS sus prácticas (de todos los
 // profesores, con su nº de clase, hora, coche, profesor y si están firmadas; sin la imagen de la
@@ -22,6 +62,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: alumnoIdVal.error });
   }
   const alumnoId = alumnoIdVal.value;
+  if (req.query.marcas === '1') return leerMarcas(supabase, alumnoId, auth.empresaId, res);
   const hoy = (req.query.hoy && /^\d{4}-\d{2}-\d{2}$/.test(req.query.hoy)) ? req.query.hoy : hoyEspana();
 
   // El alumno (con caídas por si faltan columnas de migraciones posteriores)

@@ -1,4 +1,4 @@
-import { setCorsHeaders, requireAuth, validators, getSupabase, isAuthError, handleSupabaseError } from './_utils.js';
+import { setCorsHeaders, requireAuth, validators, getSupabase, isAuthError, handleSupabaseError, limpiarZonas, insertarPractica } from './_utils.js';
 
 export default async function handler(req, res) {
   setCorsHeaders(req, res);
@@ -11,7 +11,7 @@ export default async function handler(req, res) {
 
   const supabase = getSupabase(auth.token);
 
-  const { alumno_id, fecha, profesor_id, vehiculo_id, tipo } = req.body || {};
+  const { alumno_id, fecha, profesor_id, vehiculo_id, tipo, zonas } = req.body || {};
 
   // Validar alumno_id
   const alumnoIdVal = validators.positiveInt(alumno_id, 'alumno_id');
@@ -90,9 +90,7 @@ export default async function handler(req, res) {
   }
 
   // Insertar práctica con km=0,0 (se rellenará desde la app de escritorio).
-  // Si choca la clave primaria (23505) es que la secuencia de la nube se quedó
-  // atrás (el escritorio sube ids propios): se realinea con el RPC
-  // reparar_secuencias y se reintenta una vez.
+  const zonasLimpias = limpiarZonas(zonas);
   const nuevaPractica = {
     alumno_id: alumno.id,
     vehiculo_id: vehiculoFinal,
@@ -106,26 +104,15 @@ export default async function handler(req, res) {
     profesor_id: profesorIdFinal,
     updated_at: new Date().toISOString()
   };
-  let { data: newPractica, error: errInsert } = await supabase
-    .from('practicas')
-    .insert(nuevaPractica)
-    .select('id')
-    .single();
-
-  if (errInsert && errInsert.code === '23505') {
-    await supabase.rpc('reparar_secuencias');
-    ({ data: newPractica, error: errInsert } = await supabase
-      .from('practicas')
-      .insert(nuevaPractica)
-      .select('id')
-      .single());
-  }
+  if (zonasLimpias.length) nuevaPractica.zonas = zonasLimpias;
+  const { data: newPractica, error: errInsert, degradado } = await insertarPractica(supabase, nuevaPractica);
 
   if (handleSupabaseError(errInsert, res, 'Error al registrar la práctica')) return;
 
   return res.status(200).json({
     ok: true,
     mensaje: `Práctica registrada para ${alumno.nombre} el ${fechaVal.value}`,
-    practica_id: newPractica.id
+    practica_id: newPractica.id,
+    ...(degradado ? { campos_guardados: false } : {})
   });
 }

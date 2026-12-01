@@ -117,7 +117,8 @@
 
   function claveCache(url) {
     let u; try { u = new URL(url, 'https://x.invalid'); } catch { return null; }
-    if (!CACHEABLES.includes(u.pathname)) return null;
+    const sonMarcas = u.pathname === '/api/practicas-alumno' && u.searchParams.get('marcas') === '1';
+    if (!sonMarcas && !CACHEABLES.includes(u.pathname)) return null;
     const q = new URLSearchParams(u.search); q.delete('hoy');
     q.sort();
     const s = q.toString();

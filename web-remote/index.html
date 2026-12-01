@@ -243,6 +243,11 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
   .chip.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
   .chips-osc .chip { background: transparent; border-color: #4A4E58; color: #F3F2EE; }
   .chips-osc .chip.on { background: var(--amber); color: var(--sobre-ambar); border-color: var(--amber); }
+  .chip-marca { height: auto; min-height: 48px; max-width: 100%; padding: 6px 14px; text-align: left; }
+  .chip-marca > svg { flex: 0 0 auto; }
+  .chip-marca:not(.on) > svg { display: none; }
+  .chip-marca-texto { display: grid; gap: 2px; line-height: 1.12; }
+  .chip-marca small { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .seg3 { display: flex; padding: 4px; background: var(--soft); border-radius: 14px; gap: 2px; }
   .seg3 button { flex: 1; height: 44px; border: none; border-radius: 10px; background: transparent; font-size: 16.5px; font-weight: 600; color: var(--muted-2); }
   .seg3 button.on { background: var(--resalte); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(20,22,27,.16); }
@@ -681,7 +686,12 @@ const DIAS_ANOTAR = 30;                      // una clase olvidada se puede anot
 
 // Zonas recorridas: las configura el escritorio (Ajustes → Zonas de prácticas)
 // y llegan en S.zonas desde /api/config. Sin zonas no se muestra el bloque.
-const TRABAJADO = ['Incorporaciones', 'Glorietas', 'Cambios de carril', 'Adelantamientos', 'Estacionamiento', 'Pasos de peatones', 'Prioridades', 'Marcha atrás'];
+const TRABAJADO = [
+  'Incorporaciones', 'Glorietas', 'Cambios de carril', 'Adelantamientos', 'Estacionamiento',
+  'Pasos de peatones', 'Prioridades', 'Marcha atrás', 'Carriles de aceleración y deceleración',
+  'Estacionamiento en línea', 'Estacionamiento en batería', 'Giros en intersecciones', 'Semáforos',
+  'Cambios de sentido', 'Carriles de espera'
+];
 
 // ─── ESTADO ──────────────────────────────────────────────────────────────────
 const S = {
@@ -838,15 +848,16 @@ async function tokenAcceso() {
 }
 
 async function apiFetch(url, options = {}, reintento = false) {
-  const esGet = !options.method || String(options.method).toUpperCase() === 'GET';
+  const { cacheUrl = url, ...peticion } = options;
+  const esGet = !peticion.method || String(peticion.method).toUpperCase() === 'GET';
   let token;
   try { token = await tokenAcceso(); } catch (e) { if (e instanceof SesionCaducada) sesionCaducada(); throw new Error('Sesión expirada'); }
-  if (!hayRed()) return sinRed(url, esGet);
+  if (!hayRed()) return sinRed(cacheUrl, esGet);
   let res;
-  try { res = await Offline.fetchConTope(fetch, url, { ...options, headers: { ...(options.headers || {}), Authorization: 'Bearer ' + token } }, esGet ? 12000 : 25000); }
-  catch (e) { redCaida(); return sinRed(url, esGet); }
+  try { res = await Offline.fetchConTope(fetch, url, { ...peticion, headers: { ...(peticion.headers || {}), Authorization: 'Bearer ' + token } }, esGet ? 12000 : 25000); }
+  catch (e) { redCaida(); return sinRed(cacheUrl, esGet); }
   // Servidor o pasarela caídos (502/503/504): se trata igual que no tener cobertura
-  if (res.status === 502 || res.status === 503 || res.status === 504) { redCaida(); return sinRed(url, esGet); }
+  if (res.status === 502 || res.status === 503 || res.status === 504) { redCaida(); return sinRed(cacheUrl, esGet); }
   redOk();
   if (res.status === 401) {
     if (!reintento) {
@@ -856,7 +867,7 @@ async function apiFetch(url, options = {}, reintento = false) {
     sesionCaducada(); throw new Error('Sesión expirada');
   }
   // La última respuesta de cada lectura se guarda para poder trabajar sin cobertura
-  if (esGet && res.ok && Offline.claveCache(url)) res.clone().text().then(t => OFF.cache.guardar(url, t)).catch(() => {});
+  if (esGet && res.ok && Offline.claveCache(cacheUrl)) res.clone().text().then(t => OFF.cache.guardar(cacheUrl, t)).catch(() => {});
   return res;
 }
 // Sin red: las lecturas salen de la última copia guardada; lo demás falla como «Sin conexión»
@@ -925,7 +936,10 @@ async function vaciarCola(manual = false) {
   if (document.querySelector('#capa .fondo:not(.saliendo) .op-fila, #capa .fondo:not(.saliendo) .hoja-pend')) hojaPendientes();
 }
 // Al volver la cobertura: se envía lo pendiente y la nube vuelve a saber qué perfil tiene este teléfono (para sus avisos)
-window.addEventListener('online', () => { S.sinRedHasta = 0; pintarEstadoRed(); if (S.perfil) { vaciarCola(); refrescarSuscripcion(); } });
+window.addEventListener('online', () => {
+  S.sinRedHasta = 0; pintarEstadoRed();
+  if (S.perfil) { vaciarCola().then(refrescarMarcasAnteriores); refrescarSuscripcion(); }
+});
 window.addEventListener('offline', () => pintarEstadoRed());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.perfil) { pintarEstadoRed(); vaciarCola(); } });
 setInterval(() => { if (S.perfil && S.pend.length && hayRed()) vaciarCola(); else pintarEstadoRed(); }, 30000);
@@ -2101,6 +2115,58 @@ function fijarVehiculo(id) {
 }
 
 // ─── INICIAR PRÁCTICA ────────────────────────────────────────────────────────
+const marcasPorAlumno = new Map();
+function refrescarMarcasAnteriores() {
+  for (const entrada of marcasPorAlumno.values()) entrada.solicitado = 0;
+  pintarMarcasAnteriores();
+}
+function chipMarca(campo, texto, marcada, accion) {
+  return `<button type="button" class="chip chip-marca ${marcada ? 'on' : ''}" aria-pressed="${marcada}" onclick="${accion}">
+    ${ic('ok', 16, 'style="stroke-width:2.6"')}
+    <span class="chip-marca-texto"><span>${esc(texto)}</span><small data-marca-campo="${campo}" data-marca-opcion="${esc(texto)}" hidden></small></span></button>`;
+}
+function pintarMarcasAnteriores() {
+  const vista = S.vista;
+  const practica = vista === 'iniciar' ? S.iniciar : vista === 'curso' ? S.flujo : vista === 'anotar' ? S.anotar : null;
+  if (!practica || !practica.alumno_id) return;
+  const cuenta = cuentaActual();
+  if (!cuenta) return;
+  const alumnoId = practica.alumno_id;
+  const clave = cuenta + ':' + alumnoId;
+  const fecha = practica.fecha || S.hoy;
+  const anterior = marcasPorAlumno.get(clave);
+  const recuentos = { zonas: new Map(), trabajado: new Map() };
+  for (const dia of anterior?.dias || []) {
+    if (dia.fecha >= fecha) continue;
+    for (const campo of ['zonas', 'trabajado']) {
+      for (const [texto, veces] of Object.entries(dia[campo] || {})) {
+        const lista = recuentos[campo];
+        lista.set(texto, (lista.get(texto) || 0) + veces);
+      }
+    }
+  }
+  document.querySelectorAll(`#v-${vista} [data-marca-campo]`).forEach(el => {
+    const texto = el.dataset.marcaOpcion.trim().replace(/\s+/g, ' ').toLowerCase();
+    const veces = recuentos[el.dataset.marcaCampo].get(texto) || 0;
+    el.hidden = false;
+    el.textContent = anterior?.dias ? (veces === 1 ? '1 vez antes' : `${veces} veces antes`) : '—';
+    el.title = anterior?.dias ? '' : 'Historial anterior no disponible';
+  });
+  if (anterior && Date.now() - anterior.solicitado < 30000) return;
+  const entrada = { dias: anterior?.dias, solicitado: Date.now() };
+  marcasPorAlumno.set(clave, entrada);
+  const url = '/api/practicas-alumno?' + new URLSearchParams({ alumno_id: alumnoId, marcas: '1' });
+  apiFetch(url, { cacheUrl: url + '&cuenta=' + encodeURIComponent(cuenta) })
+    .then(async res => {
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.dias) && cuentaActual() === cuenta) entrada.dias = data.dias;
+    }).catch(() => {}).finally(() => {
+      if (marcasPorAlumno.get(clave) !== entrada) return;
+      entrada.solicitado = Date.now();
+      if (cuentaActual() === cuenta) pintarMarcasAnteriores();
+    });
+}
 S.iniciar = null;
 function kmSugerido(vid) { const v = vehiculo(vid); return v ? (v.ultimo ? v.ultimo.km_final : v.km_actual) : 0; }
 function abrirIniciar(op = {}) {
@@ -2190,13 +2256,14 @@ function renderIniciar() {
       ${v && v.ultimo ? `<button class="btn btn-sec btn-peq" style="flex:1" onclick="usarKmAnterior()">Usar ${miles(v.ultimo.km_final)}</button>` : ''}</div></div>
     ${htmlTipoClase(I, al)}
     ${S.zonas.length ? `<div class="etq">Zonas recorridas <small>Opcional · se puede cambiar durante la clase</small></div>
-    <div class="chips">${S.zonas.map((z, i) => `<button class="chip ${I.zonas.includes(z) ? 'on' : ''}" onclick="toggleZonaIniciar(${i})">${I.zonas.includes(z) ? ic('ok', 16, 'style="stroke-width:2.6"') : ''}${esc(z)}</button>`).join('')}</div>` : ''}
+    <div class="chips">${S.zonas.map((z, i) => chipMarca('zonas', z, I.zonas.includes(z), `toggleZonaIniciar(${i})`)).join('')}</div>` : ''}
     <div class="etq">Clases <small>${durTxt(I.n_clases * durClase())} · termina a las ${esc(sumaMin(ahora, I.n_clases * durClase()))}</small></div>
     <div class="seg3 dos-lineas">${[...new Set([0.5, 1, 2, 3, I.n_clases])].sort((a, b) => a - b).map(n => `<button class="${n === I.n_clases ? 'on' : ''}" onclick="S.iniciar.n_clases=${n};S.iniciar.slUsado=false;renderIniciar()">${clasesTxt(n)}<small>${durTxt(n * durClase())}</small></button>`).join('')}</div>
     ${htmlDeslizadorClases(I)}
     <div style="text-align:center;margin-top:18px;display:flex;flex-direction:column;gap:14px;align-items:center"><button class="lnk lnk-suave" onclick="registrarSinCronometro()">Registrar sin cronómetro (rellenar los km después)</button>
       <button class="lnk lnk-suave" onclick="abrirAnotar({alumno_id:S.iniciar.alumno_id,volverA:'hoy'})">¿Ya la diste otro día y se te olvidó? Anotar clase pasada</button></div>
     <div class="barra-fija"><button class="btn btn-pri btn-lg" id="btn-empezar" onclick="empezarPractica()" ${al && v && parseInt(I.km) > 0 ? '' : 'disabled'}>${ic('play', 18)} Empezar práctica</button></div>`;
+  pintarMarcasAnteriores();
 }
 // ─── DESLIZADOR DE CLASES ────────────────────────────────────────────────────
 // Para fijar de antemano clases con fracción (1 + ¼, 1 + ½, 1 + ¾…). De ¼ a 5, con un
@@ -2385,10 +2452,10 @@ async function registrarSinCronometro() {
   const I = S.iniciar;
   if (!I.alumno_id) { toast('Elige primero un alumno.'); return; }
   try {
-    const res = await postJSON('/api/practica', { alumno_id: I.alumno_id, fecha: fechaLocal(), profesor_id: S.perfil ? S.perfil.id : null, vehiculo_id: I.vehiculo_id || undefined, tipo: I.tipo === 'pista' ? 'pista' : 'circulacion' });
+    const res = await postJSON('/api/practica', { alumno_id: I.alumno_id, fecha: fechaLocal(), profesor_id: S.perfil ? S.perfil.id : null, vehiculo_id: I.vehiculo_id || undefined, tipo: I.tipo === 'pista' ? 'pista' : 'circulacion', zonas: I.zonas });
     const data = await res.json();
     if (!res.ok || !data.ok) throw new Error(data.error || 'No se pudo registrar');
-    toast('Práctica registrada. Los km se rellenan desde la app.');
+    toast(data.campos_guardados === false ? 'Práctica registrada. No se pudieron guardar las zonas.' : 'Práctica registrada. Los km se rellenan desde la app.');
     await cargarJornada(); go('hoy');
   } catch (e) { if (e.message !== 'Sesión expirada') toast(e.message); }
 }
@@ -2529,13 +2596,14 @@ function renderAnotar() {
       <div class="msg ${k.cls}" id="an-km-msg"><span>${k.txt}</span></div>
     </div>
     ${S.zonas.length ? `<div class="etq">Zonas recorridas <small>Opcional</small></div>
-    <div class="chips">${S.zonas.map((z, i) => `<button class="chip ${A.zonas.includes(z) ? 'on' : ''}" onclick="toggleListaAnotar('zonas', S.zonas[${i}])">${A.zonas.includes(z) ? ic('ok', 16, 'style="stroke-width:2.6"') : ''}${esc(z)}</button>`).join('')}</div>` : ''}
+    <div class="chips">${S.zonas.map((z, i) => chipMarca('zonas', z, A.zonas.includes(z), `toggleListaAnotar('zonas', S.zonas[${i}])`)).join('')}</div>` : ''}
     <div class="etq">Qué se trabajó <small>Opcional</small></div>
-    <div class="chips">${TRABAJADO.map((t, i) => `<button class="chip ${A.trabajado.includes(t) ? 'on' : ''}" onclick="toggleListaAnotar('trabajado', TRABAJADO[${i}])">${A.trabajado.includes(t) ? ic('ok', 16, 'style="stroke-width:2.6"') : ''}${esc(t)}</button>`).join('')}</div>
+    <div class="chips">${TRABAJADO.map((t, i) => chipMarca('trabajado', t, A.trabajado.includes(t), `toggleListaAnotar('trabajado', TRABAJADO[${i}])`)).join('')}</div>
     <div class="etq">Observación <small>Opcional</small></div>
     <textarea class="campo" id="an-obs" maxlength="500" placeholder="Qué ha ido bien, qué repasar…" oninput="S.anotar.obs=this.value">${esc(A.obs)}</textarea>
     <div class="barra-fija"><button class="btn btn-pri btn-lg" id="btn-anotar" onclick="enviarAnotar()" ${al && v && k.ok && nA >= 0.25 ? '' : 'disabled'}>${ic('ok', 20, 'style="stroke-width:2.6"')} ${textoBotonAnotar(nA)}</button></div>`;
   cargarKmAnotar();
+  pintarMarcasAnteriores();
 }
 const textoBotonAnotar = n => n > 1 ? `Anotar ${clasesTxt(n)}` : (n < 1 && n >= 0.25 ? `Anotar ${clasesTxt(n)}` : 'Anotar clase');
 function tecleaKmAnotar(inp, campo) {
@@ -2801,15 +2869,16 @@ function renderCurso() {
     <div class="mini2"><div class="mini"><span class="etq2">KM INICIAL</span><span class="val">${miles(F.km_inicial)}</span></div>
       <div class="mini"><span class="etq2">VEHÍCULO</span><span>${placa(F.matricula) || esc(F.vehiculo_nombre)}</span></div></div>
     ${zonasCurso().length ? `<div class="etq" style="color:#A3A6AE">Zonas recorridas</div>
-    <div class="chips chips-osc" id="zonas-curso">${zonasCurso().map((z, i) => `<button class="chip ${(F.zonas || []).includes(z) ? 'on' : ''}" onclick="toggleZonaCurso(${i},this)">${(F.zonas || []).includes(z) ? ic('ok', 16, 'style="stroke-width:2.6"') : ''}${esc(z)}</button>`).join('')}</div>` : ''}
+    <div class="chips chips-osc" id="zonas-curso">${zonasCurso().map((z, i) => chipMarca('zonas', z, (F.zonas || []).includes(z), `toggleZonaCurso(${i},this)`)).join('')}</div>` : ''}
     <div class="etq" style="color:#A3A6AE">Qué se ha trabajado <small id="trab-n" style="color:#A3A6AE"></small></div>
-    <div class="chips chips-osc">${TRABAJADO.map(t => `<button class="chip ${F.trabajado.includes(t) ? 'on' : ''}" onclick="toggleTrabajado('${t}',this)">${F.trabajado.includes(t) ? ic('ok', 16, 'style="stroke-width:2.6"') : ''}${esc(t)}</button>`).join('')}</div>
+    <div class="chips chips-osc">${TRABAJADO.map((t, i) => chipMarca('trabajado', t, F.trabajado.includes(t), `toggleTrabajado(TRABAJADO[${i}],this)`)).join('')}</div>
     <button class="dash-btn" id="btn-obs" onclick="abrirObservacion()">${ic('lapiz', 18)} ${F.observacion ? 'Editar observación' : 'Añadir observación'}</button>
     <div id="obs-vista" style="margin-top:10px;color:#C9CBD1;font-size:15px">${F.observacion ? esc(F.observacion) : ''}</div>
     <div class="barra-fija"><div class="acciones-curso">${enPausa
       ? `<button class="btn btn-pri btn-lg" onclick="reanudarPractica()">${ic('play', 18)} Reanudar</button><button class="btn btn-lg btn-sec-osc" onclick="abrirKmFinal()">${ic('stop', 16)} Finalizar</button>`
       : `<button class="btn btn-lg btn-pausa" onclick="pausarPractica()" aria-label="Pausar la práctica">${ic('pausa', 18)} Pausar</button><button class="btn btn-pri btn-lg" onclick="abrirKmFinal()">${ic('stop', 16)} Finalizar práctica</button>`}</div></div>`;
   actualizaTrabN();
+  pintarMarcasAnteriores();
   pararTimer(); tickCrono();
   S.timer = setInterval(tickCrono, 1000);
 }
@@ -2836,7 +2905,7 @@ function toggleZonaCurso(i, btn) {
   if (k >= 0) F.zonas.splice(k, 1); else F.zonas.push(z);
   guardarFlujo();
   btn.classList.toggle('on', k < 0);
-  btn.innerHTML = (k < 0 ? ic('ok', 16, 'style="stroke-width:2.6"') : '') + esc(z);
+  btn.setAttribute('aria-pressed', String(k < 0));
 }
 function actualizaTrabN() { const n = S.flujo.trabajado.length; const el = document.getElementById('trab-n'); if (el) el.textContent = n ? `${n} marcado${n === 1 ? '' : 's'}` : ''; }
 function toggleTrabajado(t, btn) {
@@ -2844,7 +2913,7 @@ function toggleTrabajado(t, btn) {
   if (i >= 0) F.trabajado.splice(i, 1); else F.trabajado.push(t);
   guardarFlujo();
   btn.classList.toggle('on', i < 0);
-  btn.innerHTML = (i < 0 ? ic('ok', 16, 'style="stroke-width:2.6"') : '') + esc(t);
+  btn.setAttribute('aria-pressed', String(i < 0));
   actualizaTrabN();
 }
 function abrirObservacion() {
