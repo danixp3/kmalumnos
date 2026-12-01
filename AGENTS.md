@@ -107,9 +107,11 @@ HISTORIAL.md  → historial de tareas cerradas (leer solo si hace falta contexto
 - Fechas como strings `YYYY-MM-DD` sin zona horaria; Supabase/Vercel funcionan en UTC.
 
 ## Estado actual (solo el estado vivo — al cerrar tareas, resumir aquí y archivar el detalle en HISTORIAL.md)
-_Última actualización: 2026-12-01 (web móvil; escritorio v1.39.3). Consultar también HISTORIAL.md y los últimos commits._
+_Última actualización: 2026-12-02 (web móvil; escritorio v1.39.3). Consultar también HISTORIAL.md y los últimos commits._
 
-- **Marcas de días anteriores (2026-12-01, web publicada):** Iniciar, En curso y Anotar muestran bajo cada opción cuántas veces la marcó ese alumno antes de la fecha de la práctica. Siete opciones nuevas de «Qué se ha trabajado» y 18 zonas de Ourense añadidas a la cuenta desde Ajustes, verificadas con sesión en producción. Sin migraciones.
+- **Zonas y maniobras (2026-12-02, web publicada):** sus apartados empiezan plegados en la práctica. Cada uno tiene un interruptor «Ver historial» para mostrar las marcas de días anteriores del alumno, también con copia sin cobertura. Incluye las siete opciones y las 18 zonas de Ourense del 01-12.
+
+- **Desasignar alumnos (2026-12-02, web publicada):** el profesor puede quitar su asignación desde la ficha del alumno. Se conserva el profesor de las prácticas registradas y la ficha pasa a «Sin profesor asignado». Requiere conexión.
 
 - **Práctica activa en Hoy (2026-11-20, web publicada):** cápsula con el alumno, el estado y el cronómetro efectivo, accesible de un toque desde el nuevo botón «Hoy» de En curso. La onda lateral y el anillo respetan «Reducir movimiento». Funciona sin cobertura.
 
