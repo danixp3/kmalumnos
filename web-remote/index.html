@@ -248,6 +248,35 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
   .chip-marca:not(.on) > svg { display: none; }
   .chip-marca-texto { display: grid; gap: 2px; line-height: 1.12; }
   .chip-marca small { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .marcas-seccion {
+    --marcas-fondo: var(--card); --marcas-borde: var(--line); --marcas-sec: var(--muted); --marcas-pista: var(--soft);
+    margin-top: 10px; border: 1px solid var(--marcas-borde); border-radius: 14px; background: var(--marcas-fondo);
+  }
+  .oscuro .marcas-seccion {
+    --marcas-fondo: color-mix(in srgb, var(--sobre-oscura) 4%, transparent);
+    --marcas-borde: color-mix(in srgb, var(--sobre-oscura) 15%, transparent);
+    --marcas-sec: color-mix(in srgb, var(--sobre-oscura) 75%, transparent);
+    --marcas-pista: color-mix(in srgb, var(--sobre-oscura) 12%, transparent);
+  }
+  .marcas-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .marcas-pliegue, .marcas-switch { display: flex; align-items: center; min-height: 48px; border: 0; background: none; }
+  .marcas-pliegue { gap: 7px; padding: 8px 6px 8px 10px; text-align: left; font-size: 16px; font-weight: 700; line-height: 1.1; }
+  .marcas-pliegue > svg { color: var(--marcas-sec); }
+  .marcas-pliegue[aria-expanded="true"] > svg { transform: rotate(90deg); }
+  .marcas-pliegue small { display: block; margin-top: 3px; color: var(--marcas-sec); font-size: 12.5px; font-weight: 500; }
+  .marcas-pliegue small:empty { display: none; }
+  .marcas-switch { gap: 7px; padding: 6px 10px 6px 6px; color: var(--marcas-sec); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .marcas-switch i {
+    position: relative; flex: none; width: 32px; height: 18px; border: 1px solid var(--marcas-sec); border-radius: 999px;
+    background: var(--marcas-pista);
+  }
+  .marcas-switch i::after {
+    content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--marcas-sec);
+  }
+  .marcas-switch[aria-checked="true"] i { background: var(--amber); border-color: var(--amber); }
+  .marcas-switch[aria-checked="true"] i::after { transform: translateX(14px); background: var(--sobre-ambar); }
+  .marcas-opciones { padding: 10px; border-top: 1px solid var(--marcas-borde); }
+  .marcas-seccion:not(.con-historial) [data-marca-campo] { display: none; }
   .seg3 { display: flex; padding: 4px; background: var(--soft); border-radius: 14px; gap: 2px; }
   .seg3 button { flex: 1; height: 44px; border: none; border-radius: 10px; background: transparent; font-size: 16.5px; font-weight: 600; color: var(--muted-2); }
   .seg3 button.on { background: var(--resalte); color: var(--ink); font-weight: 700; box-shadow: 0 1px 2px rgba(20,22,27,.16); }
@@ -2114,8 +2143,50 @@ function fijarVehiculo(id) {
   if (S.vista === 'iniciar') { S.iniciar.vehiculo_id = id; S.iniciar.km = S.iniciar.kmApp = String(kmSugerido(id) || ''); renderIniciar(); } else if (S.vista === 'anotar' && S.anotar) { S.anotar.vehiculo_id = id; renderAnotar(); } else if (S.vista === 'hoy') renderHoy();
 }
 
-// ─── INICIAR PRÁCTICA ────────────────────────────────────────────────────────
+// ─── ZONAS Y LO TRABAJADO ────────────────────────────────────────────────────
 const marcasPorAlumno = new Map();
+const panelesMarcas = new WeakMap();
+function estadoPanelMarcas(practica, campo) {
+  if (!panelesMarcas.has(practica)) panelesMarcas.set(practica, { zonas: {}, trabajado: {} });
+  return panelesMarcas.get(practica)[campo];
+}
+function practicaVistaMarcas() {
+  return { iniciar: S.iniciar, curso: S.flujo, anotar: S.anotar }[S.vista];
+}
+function textoMarcadas(n) {
+  return n ? (n === 1 ? '1 marcada' : `${n} marcadas`) : '';
+}
+function panelMarcas(practica, campo, opciones, accion) {
+  if (!opciones.length) return '';
+  const { abierto = false, historial = false } = estadoPanelMarcas(practica, campo);
+  const seleccion = practica[campo] || [];
+  const titulo = campo === 'zonas' ? 'Zonas recorridas' : 'Qué se ha trabajado';
+  const id = `marcas-${S.vista}-${campo}`;
+  return `<section class="marcas-seccion ${historial ? 'con-historial' : ''}">
+    <div class="marcas-cab">
+      <button type="button" class="marcas-pliegue" data-rapido aria-expanded="${abierto}" aria-controls="${id}" onclick="alternarPanelMarcas(this,'${campo}',false)">
+        ${ic('chev', 17)}<span>${titulo}<small>${textoMarcadas(seleccion.length)}</small></span></button>
+      <button type="button" class="marcas-switch" data-rapido role="switch" aria-checked="${historial}" aria-label="Ver historial · ${titulo}" aria-controls="${id}" onclick="alternarPanelMarcas(this,'${campo}',true)">
+        Ver historial <i aria-hidden="true"></i></button>
+    </div>
+    <div class="marcas-opciones chips ${S.vista === 'curso' ? 'chips-osc' : ''}" id="${id}" ${abierto ? '' : 'hidden'}>
+      ${opciones.map((texto, i) => chipMarca(campo, texto, seleccion.includes(texto), accion(i))).join('')}
+    </div></section>`;
+}
+function alternarPanelMarcas(btn, campo, esHistorial) {
+  const practica = practicaVistaMarcas();
+  if (!practica) return;
+  const estado = estadoPanelMarcas(practica, campo);
+  if (esHistorial) {
+    estado.historial = !estado.historial;
+    if (estado.historial) estado.abierto = true;
+  } else estado.abierto = !estado.abierto;
+  const seccion = btn.closest('.marcas-seccion');
+  seccion.classList.toggle('con-historial', !!estado.historial);
+  seccion.querySelector('.marcas-pliegue').setAttribute('aria-expanded', String(!!estado.abierto));
+  seccion.querySelector('.marcas-switch').setAttribute('aria-checked', String(!!estado.historial));
+  seccion.querySelector('.marcas-opciones').hidden = !estado.abierto;
+}
 function refrescarMarcasAnteriores() {
   for (const entrada of marcasPorAlumno.values()) entrada.solicitado = 0;
   pintarMarcasAnteriores();
@@ -2127,7 +2198,7 @@ function chipMarca(campo, texto, marcada, accion) {
 }
 function pintarMarcasAnteriores() {
   const vista = S.vista;
-  const practica = vista === 'iniciar' ? S.iniciar : vista === 'curso' ? S.flujo : vista === 'anotar' ? S.anotar : null;
+  const practica = practicaVistaMarcas();
   if (!practica || !practica.alumno_id) return;
   const cuenta = cuentaActual();
   if (!cuenta) return;
@@ -2167,6 +2238,7 @@ function pintarMarcasAnteriores() {
       if (cuentaActual() === cuenta) pintarMarcasAnteriores();
     });
 }
+// ─── INICIAR PRÁCTICA ────────────────────────────────────────────────────────
 S.iniciar = null;
 function kmSugerido(vid) { const v = vehiculo(vid); return v ? (v.ultimo ? v.ultimo.km_final : v.km_actual) : 0; }
 function abrirIniciar(op = {}) {
@@ -2255,8 +2327,7 @@ function renderIniciar() {
       <div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-sec btn-peq" style="flex:1" onclick="document.getElementById('km-ini').focus()">${ic('lapiz', 16)} Corregir km</button>
       ${v && v.ultimo ? `<button class="btn btn-sec btn-peq" style="flex:1" onclick="usarKmAnterior()">Usar ${miles(v.ultimo.km_final)}</button>` : ''}</div></div>
     ${htmlTipoClase(I, al)}
-    ${S.zonas.length ? `<div class="etq">Zonas recorridas <small>Opcional · se puede cambiar durante la clase</small></div>
-    <div class="chips">${S.zonas.map((z, i) => chipMarca('zonas', z, I.zonas.includes(z), `toggleZonaIniciar(${i})`)).join('')}</div>` : ''}
+    ${panelMarcas(I, 'zonas', S.zonas, i => `toggleZonaIniciar(${i})`)}
     <div class="etq">Clases <small>${durTxt(I.n_clases * durClase())} · termina a las ${esc(sumaMin(ahora, I.n_clases * durClase()))}</small></div>
     <div class="seg3 dos-lineas">${[...new Set([0.5, 1, 2, 3, I.n_clases])].sort((a, b) => a - b).map(n => `<button class="${n === I.n_clases ? 'on' : ''}" onclick="S.iniciar.n_clases=${n};S.iniciar.slUsado=false;renderIniciar()">${clasesTxt(n)}<small>${durTxt(n * durClase())}</small></button>`).join('')}</div>
     ${htmlDeslizadorClases(I)}
@@ -2595,10 +2666,8 @@ function renderAnotar() {
       </div>` : ''}
       <div class="msg ${k.cls}" id="an-km-msg"><span>${k.txt}</span></div>
     </div>
-    ${S.zonas.length ? `<div class="etq">Zonas recorridas <small>Opcional</small></div>
-    <div class="chips">${S.zonas.map((z, i) => chipMarca('zonas', z, A.zonas.includes(z), `toggleListaAnotar('zonas', S.zonas[${i}])`)).join('')}</div>` : ''}
-    <div class="etq">Qué se trabajó <small>Opcional</small></div>
-    <div class="chips">${TRABAJADO.map((t, i) => chipMarca('trabajado', t, A.trabajado.includes(t), `toggleListaAnotar('trabajado', TRABAJADO[${i}])`)).join('')}</div>
+    ${panelMarcas(A, 'zonas', S.zonas, i => `toggleListaAnotar('zonas', S.zonas[${i}])`)}
+    ${panelMarcas(A, 'trabajado', TRABAJADO, i => `toggleListaAnotar('trabajado', TRABAJADO[${i}])`)}
     <div class="etq">Observación <small>Opcional</small></div>
     <textarea class="campo" id="an-obs" maxlength="500" placeholder="Qué ha ido bien, qué repasar…" oninput="S.anotar.obs=this.value">${esc(A.obs)}</textarea>
     <div class="barra-fija"><button class="btn btn-pri btn-lg" id="btn-anotar" onclick="enviarAnotar()" ${al && v && k.ok && nA >= 0.25 ? '' : 'disabled'}>${ic('ok', 20, 'style="stroke-width:2.6"')} ${textoBotonAnotar(nA)}</button></div>`;
@@ -2868,16 +2937,13 @@ function renderCurso() {
     ${enPausa ? `<div class="pausa-lin">${ic('pausa', 16)} En pausa desde las ${esc(hhmm(new Date(F.pausada_ms)))}: el tiempo no corre</div>` : (F.pausa_ms ? `<div class="pausa-lin">${ic('reloj', 16)} ${Math.round(F.pausa_ms / 60000)} min en pausa: la hora de fin se ha corrido</div>` : '')}
     <div class="mini2"><div class="mini"><span class="etq2">KM INICIAL</span><span class="val">${miles(F.km_inicial)}</span></div>
       <div class="mini"><span class="etq2">VEHÍCULO</span><span>${placa(F.matricula) || esc(F.vehiculo_nombre)}</span></div></div>
-    ${zonasCurso().length ? `<div class="etq" style="color:#A3A6AE">Zonas recorridas</div>
-    <div class="chips chips-osc" id="zonas-curso">${zonasCurso().map((z, i) => chipMarca('zonas', z, (F.zonas || []).includes(z), `toggleZonaCurso(${i},this)`)).join('')}</div>` : ''}
-    <div class="etq" style="color:#A3A6AE">Qué se ha trabajado <small id="trab-n" style="color:#A3A6AE"></small></div>
-    <div class="chips chips-osc">${TRABAJADO.map((t, i) => chipMarca('trabajado', t, F.trabajado.includes(t), `toggleTrabajado(TRABAJADO[${i}],this)`)).join('')}</div>
+    ${panelMarcas(F, 'zonas', zonasCurso(), i => `toggleZonaCurso(${i},this)`)}
+    ${panelMarcas(F, 'trabajado', TRABAJADO, i => `toggleTrabajado(TRABAJADO[${i}],this)`)}
     <button class="dash-btn" id="btn-obs" onclick="abrirObservacion()">${ic('lapiz', 18)} ${F.observacion ? 'Editar observación' : 'Añadir observación'}</button>
     <div id="obs-vista" style="margin-top:10px;color:#C9CBD1;font-size:15px">${F.observacion ? esc(F.observacion) : ''}</div>
     <div class="barra-fija"><div class="acciones-curso">${enPausa
       ? `<button class="btn btn-pri btn-lg" onclick="reanudarPractica()">${ic('play', 18)} Reanudar</button><button class="btn btn-lg btn-sec-osc" onclick="abrirKmFinal()">${ic('stop', 16)} Finalizar</button>`
       : `<button class="btn btn-lg btn-pausa" onclick="pausarPractica()" aria-label="Pausar la práctica">${ic('pausa', 18)} Pausar</button><button class="btn btn-pri btn-lg" onclick="abrirKmFinal()">${ic('stop', 16)} Finalizar práctica</button>`}</div></div>`;
-  actualizaTrabN();
   pintarMarcasAnteriores();
   pararTimer(); tickCrono();
   S.timer = setInterval(tickCrono, 1000);
@@ -2906,15 +2972,15 @@ function toggleZonaCurso(i, btn) {
   guardarFlujo();
   btn.classList.toggle('on', k < 0);
   btn.setAttribute('aria-pressed', String(k < 0));
+  btn.closest('.marcas-seccion').querySelector('.marcas-pliegue small').textContent = textoMarcadas(F.zonas.length);
 }
-function actualizaTrabN() { const n = S.flujo.trabajado.length; const el = document.getElementById('trab-n'); if (el) el.textContent = n ? `${n} marcado${n === 1 ? '' : 's'}` : ''; }
 function toggleTrabajado(t, btn) {
   const F = S.flujo; const i = F.trabajado.indexOf(t);
   if (i >= 0) F.trabajado.splice(i, 1); else F.trabajado.push(t);
   guardarFlujo();
   btn.classList.toggle('on', i < 0);
   btn.setAttribute('aria-pressed', String(i < 0));
-  actualizaTrabN();
+  btn.closest('.marcas-seccion').querySelector('.marcas-pliegue small').textContent = textoMarcadas(F.trabajado.length);
 }
 function abrirObservacion() {
   const cont = document.getElementById('btn-obs');
@@ -3411,12 +3477,12 @@ function clasesFicha() {
   if (S.fichaFiltro === 'mias' && yo) return d.practicas.filter(p => p.profesor_id === yo);
   return d.practicas;
 }
-// Profesor del alumno y, si no es el del perfil, el botón para quedárselo
+// Profesor del alumno y la acción disponible desde el perfil activo
 function profesorFicha(a) {
   const yo = S.perfil && S.perfil.id ? S.perfil : null;
   const conProfesor = !!(a.profesor_id && a.profesor_nombre);
   if (!yo) return conProfesor ? `<div class="card prof-ficha"><div style="flex:1;min-width:0"><div class="etq2">Profesor</div><div class="fila-tit">${esc(a.profesor_nombre)}</div></div></div>` : '';
-  if (a.profesor_id === yo.id) return `<div class="card prof-ficha"><span class="ini">${esc(iniciales(yo.nombre))}</span><div style="flex:1;min-width:0"><div class="etq2">Profesor</div><div class="fila-tit">${esc(yo.nombre)}</div></div><span class="pill pill-ok">${ic('ok', 13, 'style="stroke-width:2.6"')} Tu alumno</span></div>`;
+  if (a.profesor_id === yo.id) return `<div class="card prof-ficha"><span class="ini">${esc(iniciales(yo.nombre))}</span><div style="flex:1;min-width:0"><div class="etq2">Tu alumno</div><div class="fila-tit">${esc(yo.nombre)}</div></div><button class="btn btn-sec btn-peq" onclick="asignarmeAlumno(true)">Desasignarme</button></div>`;
   if (!conProfesor) return `<div class="card prof-ficha prof-libre"><span class="ini">${ic('persona', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Sin profesor asignado</div><div class="fila-sub">Si da las clases contigo, quédatelo.</div></div><button class="btn btn-pri btn-peq" onclick="asignarmeAlumno()">Asignármelo</button></div>`;
   return `<div class="card prof-ficha"><span class="ini">${esc(iniciales(a.profesor_nombre))}</span><div style="flex:1;min-width:0"><div class="etq2">Profesor</div><div class="fila-tit">${esc(a.profesor_nombre)}</div></div><button class="btn btn-sec btn-peq" onclick="asignarmeAlumno()">Pasármelo</button></div>`;
 }
@@ -3525,9 +3591,17 @@ function diaFicha(iso) {
     <div class="hoja-scroll"><div class="card">${ps.slice().reverse().map(filaClaseFicha).join('')}</div></div>`);
 }
 // Quedarse con el alumno: sin profesor, de una; con otro profesor, avisando de quién es y de que lo ya dado sigue siendo suyo
-function asignarmeAlumno() {
+function asignarmeAlumno(desasignar = false) {
   const f = S.ficha; if (!f || !f.datos || !S.perfil || !S.perfil.id) return;
   const a = f.datos.alumno, pila = esc((a.nombre || '').split(' ')[0]);
+  if (desasignar) {
+    if (a.profesor_id !== S.perfil.id) return;
+    abrirHoja(`<div class="hoja-tit"><h3>¿Desasignarte de ${pila}?</h3><button class="cab-atras" onclick="cerrarHoja()" aria-label="Cerrar">${ic('cerrar', 22)}</button></div>
+      <div class="hoja-scroll"><div class="msg msg-gris" style="margin-top:0">${ic('aviso', 20)}<span>${pila} quedará sin profesor asignado. Sus prácticas ya registradas conservarán su profesor.</span></div></div>
+      <button class="btn btn-pri btn-lg" onclick="confirmarAsignarme(${Number(a.profesor_id)},true)">Desasignarme</button>
+      <button class="btn btn-sec" onclick="cerrarHoja()">Cancelar</button>`);
+    return;
+  }
   const otro = a.profesor_id && a.profesor_nombre ? esc(a.profesor_nombre) : null;
   abrirHoja(`<div class="hoja-tit"><h3>${otro ? `¿Pasarte a ${pila}?` : `¿Asignarte a ${pila}?`}</h3><button class="cab-atras" onclick="cerrarHoja()" aria-label="Cerrar">${ic('cerrar', 22)}</button></div>
     <div class="hoja-scroll">
@@ -3537,11 +3611,15 @@ function asignarmeAlumno() {
     <button class="btn btn-pri btn-lg" onclick="confirmarAsignarme(${a.profesor_id ? Number(a.profesor_id) : 'null'})">${ic('ok', 18)} ${otro ? 'Sí, pasármelo' : 'Asignármelo'}</button>
     <button class="btn btn-sec" onclick="cerrarHoja()">Cancelar</button>`);
 }
-async function confirmarAsignarme(antes) {
+async function confirmarAsignarme(antes, desasignar = false) {
   const f = S.ficha; if (!f || !f.datos || !S.perfil || !S.perfil.id) return;
   const a = f.datos.alumno, pila = (a.nombre || '').split(' ')[0];
+  if (desasignar && (antes !== S.perfil.id || a.profesor_id !== antes)) { cerrarHoja(); return; }
   try {
-    const res = await postJSON('/api/asignar-alumno', { alumno_id: a.id, profesor_id: S.perfil.id, profesor_antes: antes, hoy: fechaLocal() });
+    const res = await postJSON('/api/asignar-alumno', {
+      alumno_id: a.id, profesor_id: S.perfil.id,
+      ...(desasignar ? { desasignar: true } : { profesor_antes: antes, hoy: fechaLocal() })
+    });
     let data = {}; try { data = await res.json(); } catch {}
     if (res.status === 409 && data.codigo === 'profesor_cambiado') {
       // Mientras tanto lo cambió la oficina u otro teléfono: se enseña quién lo tiene ahora y se vuelve a preguntar
@@ -3550,11 +3628,11 @@ async function confirmarAsignarme(antes) {
       cerrarHoja(); renderFicha(); toast(data.error || 'Ha cambiado su profesor.', 4200);
       return;
     }
-    if (!res.ok || !data.ok) throw new Error(data.error || 'No se pudo asignar el alumno');
-    a.profesor_id = S.perfil.id; a.profesor_nombre = S.perfil.nombre;
-    const enLista = alumno(a.id); if (enLista) enLista.profesor_id = S.perfil.id;
+    if (!res.ok || !data.ok) throw new Error(data.error || (desasignar ? 'No se pudo quitar la asignación' : 'No se pudo asignar el alumno'));
+    a.profesor_id = data.profesor_id || null; a.profesor_nombre = data.profesor_nombre || null;
+    const enLista = alumno(a.id); if (enLista) enLista.profesor_id = a.profesor_id;
     cerrarHoja(); renderFicha();
-    toast(data.sin_cambios ? `${pila} ya estaba contigo.` : `Hecho: ${pila} ya sale en tus alumnos${data.profesor_antes_nombre ? ` (antes iba con ${data.profesor_antes_nombre})` : ''}.`, 3600);
+    toast(desasignar ? `${pila} queda sin profesor asignado.` : data.sin_cambios ? `${pila} ya estaba contigo.` : `Hecho: ${pila} ya sale en tus alumnos${data.profesor_antes_nombre ? ` (antes iba con ${data.profesor_antes_nombre})` : ''}.`, 3600);
     if (S.cal) S.cal.cache = {};
     abrirFicha(a.id); cargarBaseDetras();
   } catch (e) { if (e.message !== 'Sesión expirada') toast(esRed(e) ? 'Sin conexión: inténtalo cuando tengas cobertura.' : e.message); }

@@ -1326,6 +1326,46 @@ test('asignar-alumno: valida alumno y profesor (de la empresa, no borrados)', as
   assert.equal((await llamar('asignar-alumno', { method: 'GET' })).status, 405);
 });
 
+test('desasignar alumno: quita el profesor de la ficha y conserva prácticas, incluidas las de hoy', async () => {
+  const { hoyEspana } = await import('../api/_utils.js');
+  const t = base();
+  const primera = { ...t.practicas[0], profesor_id: null };
+  t.practicas = [
+    primera, { ...primera, id: 2, fecha: hoyEspana(), km_final: 0 },
+    { ...primera, id: 3, profesor_id: 2 }, { ...primera, id: 4, fecha: '2099-12-31' },
+    { ...primera, id: 5, deleted: true }, { ...primera, id: 6, empresa_id: 'otra' }
+  ];
+  t.reservas.push({ id: 1, alumno_id: 1, profesor_id: 1, estado: 'confirmada' });
+  reiniciar(t);
+  const body = { alumno_id: 1, profesor_id: 1, desasignar: true };
+  const r = await llamar('asignar-alumno', { body });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.json.profesor_id, r.json.profesor_antes, r.json.conservadas, r.json.nuevas], [null, 1, 2, 0]);
+  assert.equal(BD.tablas.alumnos[0].profesor_id, null);
+  assert.equal(BD.tablas.alumnos[0].vehiculo_id, 1);
+  assert.deepEqual(BD.tablas.practicas.map(p => p.profesor_id), [1, 1, 2, null, null, null]);
+  assert.equal(BD.tablas.reservas[0].profesor_id, 1);
+  const repetir = await llamar('asignar-alumno', { body });
+  assert.equal(repetir.status, 200);
+  assert.equal(repetir.json.sin_cambios, true);
+});
+
+test('desasignar alumno: una ficha desactualizada no quita la asignación del nuevo profesor', async () => {
+  const t = base();
+  t.profesores.push({ id: 2, nombre: 'Marta', deleted: false, empresa_id: 'emp1' },
+    { id: 3, nombre: 'Ajeno', deleted: false, empresa_id: 'otra' });
+  t.alumnos[0].profesor_id = 2;
+  t.practicas[0].profesor_id = null;
+  reiniciar(t);
+  const body = { alumno_id: 1, profesor_id: 1, desasignar: true };
+  const r = await llamar('asignar-alumno', { body: { ...body, profesor_antes: 2 } });
+  assert.equal(r.status, 409);
+  assert.deepEqual([r.json.codigo, r.json.profesor_id, r.json.profesor_nombre], ['profesor_cambiado', 2, 'Marta']);
+  assert.equal((await llamar('asignar-alumno', { body: { ...body, profesor_id: 3 } })).status, 404);
+  assert.equal(BD.tablas.alumnos[0].profesor_id, 2);
+  assert.equal(BD.tablas.practicas[0].profesor_id, null);
+});
+
 test('practicas-alumno: trae TODAS las clases (más de 1.000 paginadas) con su nº de clase, profesor y coche', async () => {
   const t = base();
   t.profesores.push({ id: 2, nombre: 'Marta', deleted: false, empresa_id: 'emp1' });

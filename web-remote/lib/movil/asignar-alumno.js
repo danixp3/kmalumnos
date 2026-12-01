@@ -5,7 +5,9 @@
 // del nuevo. Las clases del alumno sin profesor propio se atan ahora (las de antes de hoy al
 // profesor que tenía, si tenía; las de hoy en adelante al nuevo), así un cambio posterior no las
 // mueve y la ficha DGT sale una por profesor, cada una con quien dio esas clases.
-//   POST { alumno_id, profesor_id, profesor_antes, hoy }
+// Para quitar la asignación del propio perfil: POST { alumno_id, profesor_id, desasignar: true }.
+// Conserva las prácticas ya registradas hasta hoy bajo ese profesor, también las de hoy.
+// Para asignar: POST { alumno_id, profesor_id, profesor_antes, hoy }.
 // `profesor_antes` = el profesor que el teléfono cree que tiene el alumno (null = ninguno): el
 // profesor confirmó sabiendo eso. Si en la nube es otro (lo cambió la oficina u otro teléfono
 // mientras tanto) → 409 `profesor_cambiado` con el de verdad, para que vuelva a confirmar.
@@ -28,13 +30,14 @@ export default async function handler(req, res) {
   if (!aVal.valid) return res.status(400).json({ error: aVal.error });
   const pVal = validators.positiveInt(b.profesor_id, 'profesor_id');
   if (!pVal.valid) return res.status(400).json({ error: pVal.error });
-  let esperado = null;
-  if (b.profesor_antes != null && b.profesor_antes !== '') {
+  const desasignar = b.desasignar === true;
+  let esperado = desasignar ? pVal.value : null;
+  if (!desasignar && b.profesor_antes != null && b.profesor_antes !== '') {
     const v = validators.positiveInt(b.profesor_antes, 'profesor_antes');
     if (!v.valid) return res.status(400).json({ error: v.error });
     esperado = v.value;
   }
-  const hoy = /^\d{4}-\d{2}-\d{2}$/.test(b.hoy || '') ? b.hoy : hoyEspana();
+  const hoy = !desasignar && /^\d{4}-\d{2}-\d{2}$/.test(b.hoy || '') ? b.hoy : hoyEspana();
 
   const [rA, rP] = await Promise.all([
     withRetry(() => supabase.from('alumnos').select('id, nombre, primer_apellido, segundo_apellido, profesor_id')
@@ -48,8 +51,8 @@ export default async function handler(req, res) {
   if (!alumno) return res.status(404).json({ error: 'Alumno no encontrado' });
   const profesores = rP.data || [];
   const nombreDe = id => { const p = profesores.find(x => x.id === id); return p ? p.nombre : null; };
-  const nuevo = pVal.value;
-  if (!nombreDe(nuevo)) return res.status(404).json({ error: 'Profesor no encontrado' });
+  if (!nombreDe(pVal.value)) return res.status(404).json({ error: 'Profesor no encontrado' });
+  const nuevo = desasignar ? null : pVal.value;
 
   const antes = alumno.profesor_id || null;
   const respuesta = extra => ({
@@ -68,13 +71,14 @@ export default async function handler(req, res) {
   const atar = async (quien, desdeHoy) => {
     let q = supabase.from('practicas').update({ profesor_id: quien, updated_at: ahora })
       .eq('alumno_id', alumno.id).eq('empresa_id', auth.empresaId).eq('deleted', false).is('profesor_id', null);
-    q = desdeHoy ? q.gte('fecha', hoy) : q.lt('fecha', hoy);
+    if (desdeHoy) q = q.gte('fecha', hoy);
+    else q = desasignar ? q.lte('fecha', hoy) : q.lt('fecha', hoy);
     const { data, error } = await q.select('id');
     return { n: (data || []).length, error };
   };
 
   // Orden pensado para que un fallo a medias nunca atribuya clases a quien no las dio:
-  // 1) lo de antes de hoy, a quien lo dio (es a quien ya se le atribuía);
+  // 1) lo ya dado, a quien se le atribuía (incluido hoy si se quita la asignación);
   let conservadas = 0;
   if (antes) {
     const r = await atar(antes, false);
@@ -86,7 +90,7 @@ export default async function handler(req, res) {
     .eq('id', alumno.id).eq('empresa_id', auth.empresaId).eq('deleted', false);
   upd = antes ? upd.eq('profesor_id', antes) : upd.is('profesor_id', null);
   const { data: hechos, error: errU } = await upd.select('id');
-  if (handleSupabaseError(errU, res, 'Error al asignar el alumno')) return;
+  if (handleSupabaseError(errU, res, desasignar ? 'Error al quitar la asignación' : 'Error al asignar el alumno')) return;
   if (!hechos || !hechos.length) {
     const { data: ahoraEs } = await supabase.from('alumnos').select('profesor_id')
       .eq('id', alumno.id).eq('empresa_id', auth.empresaId).maybeSingle();
@@ -94,9 +98,9 @@ export default async function handler(req, res) {
     return cambiado(ahoraEs ? ahoraEs.profesor_id || null : null);
   }
   // 3) lo de hoy en adelante, al nuevo (si esto fallara, igualmente se le atribuye por ser su profesor).
-  const r3 = await atar(nuevo, true);
+  const r3 = nuevo ? await atar(nuevo, true) : null;
   return res.status(200).json(respuesta({
     profesor_antes: antes, profesor_antes_nombre: antes ? nombreDe(antes) : null,
-    conservadas, nuevas: r3.error ? 0 : r3.n
+    conservadas, nuevas: r3 && !r3.error ? r3.n : 0
   }));
 }
