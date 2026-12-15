@@ -107,9 +107,9 @@ HISTORIAL.md  → historial de tareas cerradas (leer solo si hace falta contexto
 - Fechas como strings `YYYY-MM-DD` sin zona horaria; Supabase/Vercel funcionan en UTC.
 
 ## Estado actual (solo el estado vivo — al cerrar tareas, resumir aquí y archivar el detalle en HISTORIAL.md)
-_Última actualización: 2026-12-16 (web móvil local, escritorio publicado v1.39.3). Consultar también HISTORIAL.md y los últimos commits._
+_Última actualización: 2026-12-16 (web móvil publicada, escritorio publicado v1.39.3). Consultar también HISTORIAL.md y los últimos commits._
 
-- **Web móvil (2026-12-16, local):** «Pausar» con fondo desenfocado, barra de práctica al pie al recorrer las zonas y menú Perfil con desplazamiento propio. Pendientes publicación y prueba en iPhone físico.
+- **Web móvil (2026-12-16, publicada):** «Pausar» con fondo desenfocado, barra de práctica al pie al recorrer las zonas y menú Perfil con desplazamiento propio. Pendiente prueba en iPhone físico.
 
 - **Zonas y maniobras (2026-12-02, web publicada):** sus apartados empiezan plegados en la práctica. Cada uno tiene un interruptor «Ver historial» para mostrar las marcas de días anteriores del alumno, también con copia sin cobertura. Incluye las siete opciones y las 18 zonas de Ourense del 01-12.
 
