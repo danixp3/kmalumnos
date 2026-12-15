@@ -57,7 +57,7 @@ function crearEntorno({ servidor }) {
 const FUENTES = ['barlow-400', 'barlow-500', 'barlow-600', 'barlow-700', 'barlow-condensed-600', 'barlow-condensed-700', 'ibm-plex-mono-500', 'ibm-plex-mono-600']
   .flatMap(f => [`/fonts/${f}-latin.woff2`, `/fonts/${f}-latin-ext.woff2`]);
 const servidor = () => ({
-  '/': '<html>app v1</html>', '/offline.js': 'window.Offline=1', '/manifest.webmanifest': '{}', '/logo.png': 'png',
+  '/': '<html>app v1</html>', '/offline.js': 'window.Offline=1', '/rutas/movil.js':'GPS', '/rutas/rutas.css':'CSS', '/manifest.webmanifest': '{}', '/logo.png': 'png',
   '/icons/icon-192.png': 'png', '/icons/maskable-192.png': 'png', '/icons/apple-touch-icon.png': 'png',
   ...Object.fromEntries(FUENTES.map(f => [f, 'woff2']))
 });
@@ -66,7 +66,7 @@ test('al instalarse guarda todo lo que la app necesita para abrirse sin cobertur
   const e = crearEntorno({ servidor: servidor() });
   await e.instalar();
   const guardado = [...e.almacenes.values()][0];
-  for (const ruta of ['/', '/offline.js', '/manifest.webmanifest', '/logo.png', '/icons/icon-192.png', ...FUENTES]) assert.ok(guardado.has(ruta), 'falta ' + ruta);
+  for (const ruta of ['/', '/offline.js', '/rutas/movil.js', '/rutas/rutas.css', '/manifest.webmanifest', '/logo.png', '/icons/icon-192.png', ...FUENTES]) assert.ok(guardado.has(ruta), 'falta ' + ruta);
 });
 
 test('si un archivo no se puede guardar, el resto sí (y se instala igualmente)', async () => {
@@ -119,5 +119,5 @@ test('una versión nueva borra las cachés antiguas', async () => {
   await e.instalar();
   await new Promise(ok => e.manejadores.activate({ waitUntil: p => p.then(ok) }));
   assert.ok(!e.almacenes.has('aulamovil-v2'));
-  assert.ok([...e.almacenes.keys()].some(k => k === 'aulamovil-v3'));
+  assert.ok([...e.almacenes.keys()].some(k => k === 'aulamovil-v5'));
 });

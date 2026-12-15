@@ -697,9 +697,25 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
 <div id="estado-red" hidden role="status" onclick="hojaPendientes()"></div>
 <div id="toast" hidden></div>
 
+<link rel="stylesheet" href="rutas/maplibre-gl.css"><link rel="stylesheet" href="rutas/rutas.css">
+<script src="rutas/maplibre-gl.js"></script>
+<script src="rutas/config.js"></script>
+<script src="rutas/motor.js"></script>
+<script src="rutas/datos.js"></script>
+<script src="rutas/mapa.js"></script>
+<script src="rutas/interfaz.js"></script>
+<script src="rutas/conduccion.js"></script>
+<script src="rutas/movil.js"></script>
 <script src="/offline.js"></script>
 <script>
 'use strict';
+// La clase normal sigue funcionando aunque falte algún recurso del mapa sin conexión.
+const RutaMovil = typeof PilotoMovil!=='undefined' && typeof MapaRuta!=='undefined' &&
+  typeof MotorRuta!=='undefined' && typeof DatosRuta!=='undefined' && typeof VistaRuta!=='undefined' &&
+  typeof Conduccion!=='undefined' && typeof maplibregl!=='undefined' ? PilotoMovil : {
+    comprobarPerfil(){},visible:()=>false,permitido:()=>false,controles:()=>'',iniciar(){},parar(){},
+    reanudar(){},finalizar(){},sincronizar(){},async preparar(){},async asociar(){}
+  };
 const SUPABASE_URL = 'https://dmwoqugdnwgkcqtixhyw.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRtd29xdWdkbndna2NxdGl4aHl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQwMjA5NjYsImV4cCI6MjA5OTU5Njk2Nn0.8XhWdS0ohrCbZcKpHWKsJz22rY8ASA4IkgpbtE_pHkc';
 const PROFESOR_KEY = 'kmalumnos_profesor';   // perfil de profesor elegido, uno por cuenta: PROFESOR_KEY + ':' + id de la cuenta
@@ -841,7 +857,7 @@ function leerSesion() {
   }
   return s && s.refresh_token ? s : null;
 }
-function borrarSesion() { try { localStorage.removeItem(SESION_KEY); } catch {} }
+function borrarSesion() { RutaMovil.parar(S.flujo); document.querySelector("dialog.rt")?.close(); try { localStorage.removeItem(SESION_KEY); } catch {} }
 const cuentaActual = () => { const s = leerSesion(); return s && s.user ? s.user.id : null; };
 
 async function authPost(ruta, cuerpo, token) {
@@ -883,7 +899,7 @@ async function apiFetch(url, options = {}, reintento = false) {
   try { token = await tokenAcceso(); } catch (e) { if (e instanceof SesionCaducada) sesionCaducada(); throw new Error('Sesión expirada'); }
   if (!hayRed()) return sinRed(cacheUrl, esGet);
   let res;
-  try { res = await Offline.fetchConTope(fetch, url, { ...peticion, headers: { ...(peticion.headers || {}), Authorization: 'Bearer ' + token } }, esGet ? 12000 : 25000); }
+  try { res = await Offline.fetchConTope(fetch, window.Capacitor?.isNativePlatform() && url.startsWith('/api/') ? 'https://aulamovil.vercel.app'+url : url, { ...peticion, headers: { ...(peticion.headers || {}), Authorization: 'Bearer ' + token } }, esGet ? 12000 : 25000); }
   catch (e) { redCaida(); return sinRed(cacheUrl, esGet); }
   // Servidor o pasarela caídos (502/503/504): se trata igual que no tener cobertura
   if (res.status === 502 || res.status === 503 || res.status === 504) { redCaida(); return sinRed(cacheUrl, esGet); }
@@ -938,6 +954,7 @@ async function encolar(op) {
 async function enviarOp(op) {
   const res = await apiFetch(op.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(op.cuerpo) });
   let json = null; try { json = await res.json(); } catch {}
+  if (res.ok && ['registrar','finalizar'].includes(op.tipo)) await RutaMovil.asociar(op,json).catch(()=>{});
   return { status: res.status, json };
 }
 async function vaciarCola(manual = false) {
@@ -1106,7 +1123,7 @@ async function cerrarSinConexion(F, kf, auto, porMinutos) {
   }
   guardarFlujo();
   toast('Sin conexión: la clase se guarda en la tablet y se envía sola.', 3800);
-  go('firma', { onda: true });
+  go('firma', { onda: true }); RutaMovil.finalizar(F);
 }
 // La firma de una clase hecha sin red: se añade a su operación pendiente; si ya se envió, se envía otra vez
 // (el servidor reconoce la clase y solo le pone la firma)
@@ -1141,6 +1158,7 @@ function empezarSinConexion(I, ahora) {
   };
   guardarFlujo();
   toast('Sin conexión: la clase se guarda en la tablet y se envía sola.', 3800);
+  RutaMovil.iniciar(S.flujo,I);
   go('curso', { onda: true });
 }
 
@@ -1179,7 +1197,7 @@ async function revisarPerfil() {
     if (S.vehId !== antes && S.vista === 'hoy') renderHoy();
     const p = lista.find(x => x.id === S.perfil.id);
     if (!p) { if (!(S.flujo && S.flujo.practica_id && !S.flujo.cerrada)) { toast('Tu perfil de profesor ya no existe: elige otro.'); mostrarPerfiles(); } return; }
-    if (p.nombre !== S.perfil.nombre) { S.perfil = { id: p.id, nombre: p.nombre }; guardarPerfil(S.perfil); if (S.vista === 'hoy') renderHoy(); }
+    if (p.nombre !== S.perfil.nombre) { S.perfil = { id: p.id, nombre: p.nombre }; guardarPerfil(S.perfil); await RutaMovil.comprobarPerfil(); if (S.vista === 'hoy') renderHoy(); }
   } catch {}
 }
 
@@ -1449,6 +1467,8 @@ function setTema(oscuro) {
 const VISTAS_TAB = { hoy: 'hoy', alumnos: 'alumnos', historial: 'historial' };
 function go(vista, opciones = {}) {
   const cambiaVista = S.vista !== vista;
+  if (vista==='hoy' && cambiaVista) RutaMovil.sincronizar();
+  if (vista==='curso' && cambiaVista && S.flujo?.gpsId) RutaMovil.reanudar(S.flujo);
   if (cambiaVista) pararTimer();
   S.vista = vista;
   document.querySelectorAll('.vista').forEach(v => v.classList.toggle('on', v.id === 'v-' + vista));
@@ -1830,11 +1850,12 @@ async function instalarApp() {
   abrirHoja(`<div class="hoja-tit"><h3>Instalar AulaMovil</h3><button class="cab-atras" onclick="cerrarHoja()" aria-label="Cerrar">${ic('cerrar', 22)}</button></div>
     <div class="card card-pad"><div class="fila-sub" style="font-size:15.5px">Quedará como una app más del móvil: con su icono, a pantalla completa y siempre actualizada. Es gratis y no ocupa casi nada.</div>${pasos}</div>`);
 }
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+if (!window.Capacitor?.isNativePlatform() && 'serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }
 
 async function entrarApp() {
+  await RutaMovil.comprobarPerfil();
   cargarFlujo();
   S.fecha = S.hoy = fechaLocal();
   // Primero lo que ya hay en el teléfono (un instante) y la red, detrás. Con tope: si el
@@ -1970,6 +1991,7 @@ function renderHoy() {
   if (!cargando && !r.total && !S.jornada.sin_cerrar.length && !esHoy) html += '<div class="vacio">Sin clases este día.</div>';
   if (!esHoy && S.fecha < S.hoy && S.fecha >= sumaDias(S.hoy, -DIAS_ANOTAR)) html += `<button class="btn btn-sec" style="margin-top:14px" onclick="abrirAnotar({fecha:'${S.fecha}',volverA:'hoy'})">${ic('mas', 20)} Anotar una clase de este día</button>`;
   else if (esHoy) html += `<button class="lnk lnk-suave lnk-olvido" onclick="abrirAnotar({volverA:'hoy'})">${ic('hist', 18)} ¿Se te olvidó anotar una clase? Anotar clase pasada</button>`;
+  if (esHoy && RutaMovil.visible()) html += `<button class="accion-ex" onclick="RutaMovil.abrir()"><span class="ex-ic">${ic('bandera',24)}</span><span class="ex-tx"><span class="ex-tit">Rutas y mapas</span><span class="ex-sub">Preparar mapas sin cobertura</span></span>${ic('chev',20)}</button>`;
   if (esHoy) html += `<button class="accion-ex" onclick="abrirListaExamenes()"><span class="ex-ic">${ic('bandera', 24)}</span><span class="ex-tx"><span class="ex-tit">Ver exámenes</span><span class="ex-sub">Consulta y edita los exámenes anotados</span></span>${ic('chev', 20)}</button>
     <button class="accion-ex" onclick="abrirExamen()"><span class="ex-ic">${ic('mas', 24)}</span><span class="ex-tx"><span class="ex-tit">Anotar un examen</span><span class="ex-sub">Apto, no apto o apuntar el día</span></span>${ic('chev', 20)}</button>`;
   document.getElementById('v-hoy').innerHTML = html;
@@ -2055,6 +2077,7 @@ function menuPerfil() {
     ${S.perfil && S.perfil.id ? `<button class="fila" onclick="cerrarHoja();go('mifirma')"><span class="veh-ic">${ic('firma', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Mi firma</div><div class="fila-sub">Sale en tus clases de la ficha DGT</div></div>${S.miFirma === false ? '<span class="pill pill-warn">Falta</span>' : (S.miFirma ? '<span class="pill pill-ok">Guardada</span>' : '')}${ic('chev', 20)}</button>` : ''}
     <button class="fila" onclick="cerrarHoja();abrirListaExamenes()"><span class="veh-ic">${ic('bandera', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Exámenes</div><div class="fila-sub">Consulta, anota y edita exámenes</div></div>${ic('chev', 20)}</button>
     <button class="fila" onclick="menuCoches()"><span class="veh-ic">${ic('coche', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Coche de cada profesor</div><div class="fila-sub">${cocheHabitual() ? 'El tuyo: ' + esc(vehiculo(cocheHabitual()).nombre) : 'El que se propone al empezar una clase'}</div></div>${S.perfil && S.perfil.id && !cocheHabitual() ? '<span class="pill pill-warn">Elegir</span>' : ''}${ic('chev', 20)}</button>
+    ${RutaMovil.permitido() ? `<button class="fila marcas-switch" style="width:100%;white-space:normal;--marcas-sec:var(--muted);--marcas-pista:var(--soft)" role="switch" aria-label="Mostrar rutas y mapas" aria-checked="${RutaMovil.visible()}" onclick="RutaMovil.alternar()"><span class="veh-ic">${ic("bandera",22)}</span><div style="flex:1;text-align:left"><div class="fila-tit">Mostrar rutas y mapas</div><div class="fila-sub">Prueba en este dispositivo · GPS en circulación</div></div><i aria-hidden="true"></i></button>` : ""}
     <button class="fila" onclick="menuAvisos()"><span class="veh-ic">${ic('campana', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Avisos de la práctica</div><div class="fila-sub">${avisosActivos() ? 'Activados en este teléfono' : 'Cuando va a acabar, al acabar…'}</div></div>${avisosActivos() ? '<span class="pill pill-ok">Sí</span>' : ''}${ic('chev', 20)}</button>
     <button class="fila" onclick="menuTema()"><span class="veh-ic">${ic(TEMAS.find(x => x[0] === temaElegido())[3], 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Apariencia</div><div class="fila-sub">${TEMAS.find(x => x[0] === temaElegido())[1]}</div></div>${ic('chev', 20)}</button>
     <a class="fila" href="/legal/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="veh-ic">${ic('legal', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Legal y privacidad</div><div class="fila-sub">Aviso legal, privacidad, cookies y condiciones</div></div>${ic('chev', 20)}</a>
@@ -2121,6 +2144,7 @@ async function cambiarPerfil() {
   mostrarPerfiles();
 }
 async function aparcarFlujo() {
+  await RutaMovil.parar(S.flujo);
   pararTimer();
   if (S.flujo) { guardarFlujo(); if (flujoActivo()) await avisosPractica('aparcar'); }
   S.flujo = null;
@@ -2327,6 +2351,7 @@ function renderIniciar() {
       <div style="display:flex;gap:10px;margin-top:12px"><button class="btn btn-sec btn-peq" style="flex:1" onclick="document.getElementById('km-ini').focus()">${ic('lapiz', 16)} Corregir km</button>
       ${v && v.ultimo ? `<button class="btn btn-sec btn-peq" style="flex:1" onclick="usarKmAnterior()">Usar ${miles(v.ultimo.km_final)}</button>` : ''}</div></div>
     ${htmlTipoClase(I, al)}
+    ${RutaMovil.controles(I)}
     ${panelMarcas(I, 'zonas', S.zonas, i => `toggleZonaIniciar(${i})`)}
     <div class="etq">Clases <small>${durTxt(I.n_clases * durClase())} · termina a las ${esc(sumaMin(ahora, I.n_clases * durClase()))}</small></div>
     <div class="seg3 dos-lineas">${[...new Set([0.5, 1, 2, 3, I.n_clases])].sort((a, b) => a - b).map(n => `<button class="${n === I.n_clases ? 'on' : ''}" onclick="S.iniciar.n_clases=${n};S.iniciar.slUsado=false;renderIniciar()">${clasesTxt(n)}<small>${durTxt(n * durClase())}</small></button>`).join('')}</div>
@@ -2334,6 +2359,7 @@ function renderIniciar() {
     <div style="text-align:center;margin-top:18px;display:flex;flex-direction:column;gap:14px;align-items:center"><button class="lnk lnk-suave" onclick="registrarSinCronometro()">Registrar sin cronómetro (rellenar los km después)</button>
       <button class="lnk lnk-suave" onclick="abrirAnotar({alumno_id:S.iniciar.alumno_id,volverA:'hoy'})">¿Ya la diste otro día y se te olvidó? Anotar clase pasada</button></div>
     <div class="barra-fija"><button class="btn btn-pri btn-lg" id="btn-empezar" onclick="empezarPractica()" ${al && v && parseInt(I.km) > 0 ? '' : 'disabled'}>${ic('play', 18)} Empezar práctica</button></div>`;
+  RutaMovil.preparar(I).catch(()=>{});
   pintarMarcasAnteriores();
 }
 // ─── DESLIZADOR DE CLASES ────────────────────────────────────────────────────
@@ -2512,6 +2538,7 @@ async function empezarPractica(forzar = false) {
       profesor_id: S.perfil ? S.perfil.id : null
     };
     guardarFlujo();
+    S.flujo.tipo=I.tipo||'circulacion'; RutaMovil.iniciar(S.flujo,I);
     go('curso', { onda: true });
     avisosPractica('inicio');
   } catch (e) {
@@ -2846,8 +2873,8 @@ async function comprobarFlujoRemoto() {
     if (!res.ok || res.headers.get('x-desde-cache')) return;
     const d = await res.json();
     if (S.flujo !== F || !flujoActivo() || F.local) return;   // mientras tanto cambió la situación aquí
-    if (d.estado === 'cancelada' || d.estado === 'no_existe') { F.cancelada = true; guardarFlujo(); if (S.vista === 'curso') renderCurso(); else if (S.vista === 'hoy') renderHoy(); hojaClaseCancelada(); }
-    else if (d.estado === 'cerrada') hojaClaseCerradaFuera(d);
+    if (d.estado === 'cancelada' || d.estado === 'no_existe') { RutaMovil.parar(F,true); F.cancelada = true; guardarFlujo(); if (S.vista === 'curso') renderCurso(); else if (S.vista === 'hoy') renderHoy(); hojaClaseCancelada(); }
+    else if (d.estado === 'cerrada') { RutaMovil.parar(F,true); hojaClaseCerradaFuera(d); }
   } catch { /* sin red no se puede saber: se sigue como hasta ahora */ }
   finally { S.comprobandoFlujo = false; }
 }
@@ -2911,12 +2938,12 @@ const finPrevistoMs = F => F.inicio_ms + (F.duracion_min || 45) * 60000 + pausaT
 const horaFinPrevista = F => hhmm(new Date(finPrevistoMs(F)));
 function pausarPractica() {
   const F = S.flujo; if (!F || F.pausada_ms) return;
-  F.pausada_ms = Date.now(); guardarFlujo(); renderCurso();
+  F.pausada_ms = Date.now(); F.cortes?.push(F.pausada_ms); RutaMovil.parar(F); guardarFlujo(); renderCurso();
   if (typeof avisosPractica === 'function') avisosPractica('pausa');
 }
 function reanudarPractica() {
   const F = S.flujo; if (!F || !F.pausada_ms) return;
-  F.pausa_ms = (F.pausa_ms || 0) + Math.max(0, Date.now() - F.pausada_ms); F.pausada_ms = null;
+  F.pausa_ms = (F.pausa_ms || 0) + Math.max(0, Date.now() - F.pausada_ms); F.pausada_ms = null; RutaMovil.reanudar(F);
   guardarFlujo(); renderCurso();
   if (typeof avisosPractica === 'function') avisosPractica('reanudar');
 }
@@ -2924,6 +2951,7 @@ function tiempoTxt(seg) { const m = Math.floor(seg / 60), s = seg % 60; return S
 const tiempoPractica = F => tiempoTxt(Math.floor(msEfectivos(F) / 1000));
 function renderCurso() {
   const F = S.flujo; if (!F || !(F.practica_id || F.local)) { go('hoy'); return; }
+  if(RutaMovil.visible()&&F.gpsId)queueMicrotask(Conduccion.estado);
   const dur = F.duracion_min || 45;
   const enPausa = !!F.pausada_ms;
   document.getElementById('v-curso').innerHTML = `
@@ -2932,6 +2960,7 @@ function renderCurso() {
     ${F.cancelada ? `<button class="msg msg-err" style="width:100%;text-align:left;margin:10px 0 0" onclick="hojaClaseCancelada()">${ic('aviso', 20)}<span><b>Otro teléfono canceló esta clase.</b> Toca para guardarla igualmente o descartarla.</span></button>` : ''}
     <div class="ahora-quien" style="margin-top:6px"><span class="ini" style="background:#2A2D35;color:#F3F2EE;width:54px;height:54px">${esc(iniciales(F.alumno_nombre))}</span><div><div class="ahora-nom">${esc(F.alumno_nombre)}</div><div class="ahora-sub">${esc(claseTxt(F))}${F.zonas && F.zonas.length ? ' · ' + esc(zonasTxt(F.zonas)) : ''}</div></div></div>
     <div class="crono ${enPausa ? 'pausado' : ''}" id="crono" data-onda><span id="crono-t">00:00</span><small>/ ${tiempoTxt(dur * 60)}</small></div>
+    ${RutaMovil.visible()&&F.gpsId?'<button class="btn btn-sec" onclick="RutaMovil.abrir(S.flujo)">Modo conducción</button>':''}
     <div class="barra-tiempo"><i id="barra-t" style="width:0%"></i></div>
     <div class="curso-horas"><span>Empezó a las <b>${esc(F.hora_inicio)}</b></span><span>Termina a las <b id="fin-previsto">${esc(horaFinPrevista(F))}</b></span></div>
     ${enPausa ? `<div class="pausa-lin">${ic('pausa', 16)} En pausa desde las ${esc(hhmm(new Date(F.pausada_ms)))}: el tiempo no corre</div>` : (F.pausa_ms ? `<div class="pausa-lin">${ic('reloj', 16)} ${Math.round(F.pausa_ms / 60000)} min en pausa: la hora de fin se ha corrido</div>` : '')}
@@ -3001,7 +3030,7 @@ async function cancelarCurso() {
   if (!confirm(deOtro
     ? `Esta clase la empezó OTRO teléfono${F.profesor_nombre ? ' (de ' + F.profesor_nombre + ')' : ''} y puede seguir abierta allí.\n\nSi la cancelas, ese teléfono no podrá guardarla tal cual y los km pueden quedar mal. Lo normal es cerrarla aquí con su km final.\n\n¿Cancelarla igualmente?`
     : '¿Cancelar esta práctica? Se elimina de la agenda y de los km.')) return;
-  const terminar = async msg => { S.flujo = null; guardarFlujo(); pararTimer(); toast(msg); await cargarJornada(); go('hoy'); cargarBaseDetras(); };
+  const terminar = async msg => { RutaMovil.parar(F,true); S.flujo = null; guardarFlujo(); pararTimer(); toast(msg); await cargarJornada(); go('hoy'); cargarBaseDetras(); };
   if (F.local) { await terminar('Práctica cancelada'); return; }   // nunca llegó a la nube
   try {
     const res = await postJSON('/api/cancelar-practica', { practica_id: F.practica_id, profesor_id: F.profesor_id === undefined ? (S.perfil ? S.perfil.id : null) : F.profesor_id, ...(deOtro ? { forzar: true } : {}) });
@@ -3192,7 +3221,7 @@ async function continuarFirma() {
       // No caben los km automáticos (la siguiente práctica del coche empieza muy cerca): a escribirlos
       if (data.codigo === 'km_no_caben') { F.kmModo = 'manual'; guardarFlujo(); renderKmFinal(); toast(data.error, 5000); return; }
       // Otro teléfono canceló la clase: se ofrece guardarla igualmente con los km escritos aquí
-      if (data.codigo === 'practica_cancelada') { F.cancelada = true; guardarFlujo(); btn.disabled = false; btn.innerHTML = 'Continuar a la firma ' + ic('flecha', 20); hojaClaseCancelada(); return; }
+      if (data.codigo === 'practica_cancelada') { RutaMovil.parar(F,true); F.cancelada = true; guardarFlujo(); btn.disabled = false; btn.innerHTML = 'Continuar a la firma ' + ic('flecha', 20); hojaClaseCancelada(); return; }
       throw new Error(data.error || 'No se pudo cerrar la práctica');
     }
     // Otro teléfono ya la había cerrado: se conservan SUS km (pueden estar ya firmados)
@@ -3200,7 +3229,7 @@ async function continuarFirma() {
       const escrito = kf;
       kf = parseInt(data.km_final) || kf; if (data.km_inicial) F.km_inicial = data.km_inicial;
       if (!auto && kf !== escrito) toast(`Esta clase ya estaba cerrada desde otro teléfono (km ${miles(F.km_inicial)} → ${miles(kf)}): se conservan esos km.`, 6000);
-      if (data.firmada) { F.practica_ids = data.practica_ids; await terminarFlujo('Esta clase ya estaba cerrada y firmada desde otro teléfono.'); return; }
+      if (data.firmada) { RutaMovil.parar(F,true); F.practica_ids = data.practica_ids; await terminarFlujo('Esta clase ya estaba cerrada y firmada desde otro teléfono.'); return; }
     }
     if (auto) kf = parseInt(data.km_final) || F.km_inicial;
     F.min_efectivos = minEfectivos(F); F.pausada_ms = null;
@@ -3216,7 +3245,7 @@ async function continuarFirma() {
       if (data.minutos_sobrantes > 0) toast(`${clasesTxt(F.n_clases)} guardadas. A ${nombreAlumno(al).split(' ')[0]} le quedan ${minTxt(data.minutos_sobrantes)} acumulados para la próxima.`, 4200);
     }
     const v = vehiculo(F.vehiculo_id); if (v) { v.km_actual = Math.max(v.km_actual || 0, kf); v.ultimo = { km_final: kf, hora: F.hora_inicio, alumno: F.alumno_nombre, fecha: F.fecha }; }
-    go('firma', { onda: true });
+    go('firma', { onda: true }); RutaMovil.finalizar(F);
   } catch (e) {
     if (esRed(e)) { await cerrarSinConexion(F, kf, auto, porMinutos); return; }
     if (e.message !== 'Sesión expirada') { toast(e.message); btn.disabled = false; btn.innerHTML = 'Continuar a la firma ' + ic('flecha', 20); }
@@ -3230,6 +3259,7 @@ function renderFirma() {
   const nombre = F.alumno_nombre.split(' ')[0];
   document.getElementById('v-firma').innerHTML = `
     <div class="cab"><div class="cab-tit"><button class="cab-atras" onclick="salirDeFirma()" aria-label="Volver">${ic('atras', 26)}</button><h1>Firma del alumno</h1></div><span class="pill">${F.volverA ? 'Firma pendiente' : 'Paso 2 de 2'}</span></div>
+    ${RutaMovil.visible()&&F.gpsId?'<button class="lnk" onclick="RutaMovil.abrir(S.flujo,true)">Revisar recorrido</button>':''}
     <div class="aviso-entrega">${ic('tel', 16)} Entrega el móvil al alumno</div>
     <div class="grande" style="font-size:40px;margin:6px 0 14px">${esc(nombre)}, revisa y firma</div>
     <div class="card rev-grid" data-onda>
