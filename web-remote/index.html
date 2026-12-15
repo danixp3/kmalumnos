@@ -376,10 +376,22 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
   .crono.pausado, .crono.pausado small { color: #6B6E76; }
   .curso-et.pausa { background: #2A2D35; color: #C9CBD1; }
   .pausa-lin { margin-top: 10px; font-size: 15px; color: #C9CBD1; display: flex; align-items: center; gap: 8px; }
+  /* Solo se desplaza el contenido. La barra queda fuera de la vista animada en iOS. */
+  #v-curso { height: 100dvh; overflow-y: auto; overscroll-behavior-y: contain; }
+  body.con-estado #v-curso { height: calc(100dvh - 30px - env(safe-area-inset-top)); }
+  #v-curso:not(.on) + #barra-curso { display: none; }
   .acciones-curso { display: flex; gap: 10px; }
   .acciones-curso .btn-lg { flex: 1; }
-  .acciones-curso .btn-pausa { flex: 0 0 auto; width: auto; padding: 0 18px; background: transparent; border: 1.5px solid #4A4E58; color: #F3F2EE; }
-  .acciones-curso .btn-sec-osc { flex: 0 0 auto; width: auto; padding: 0 18px; background: transparent; border: 1.5px solid #4A4E58; color: #F3F2EE; }
+  .acciones-curso :is(.btn-pausa, .btn-sec-osc) {
+    flex: 0 0 auto; width: auto; padding: 0 18px; border: 1.5px solid #4A4E58; color: var(--sobre-oscura);
+    background: var(--curso-bg);
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .acciones-curso :is(.btn-pausa, .btn-sec-osc) {
+      background: color-mix(in srgb, var(--curso-bg) 80%, transparent);
+      -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    }
+  }
   .barra-tiempo { height: 8px; border-radius: 999px; background: #2B2E36; overflow: hidden; }
   .barra-tiempo i { display: block; height: 100%; background: var(--amber); border-radius: 999px; transition: width 1s linear; }
   .curso-horas { display: flex; justify-content: space-between; font-size: 15px; color: #A3A6AE; margin-top: 8px; }
@@ -494,7 +506,8 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
   .hoja.pasando .hoja-scroll, .hoja.pasando .hoja-tit h3 { opacity: .45; transition: opacity .15s; }
   .firma-vista { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 10px; display: flex; justify-content: center; }
   .firma-vista img { max-width: 100%; max-height: 180px; }
-  .hoja-scroll { overflow-y: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  html:has(#capa > .fondo), body:has(#capa > .fondo) { overflow: hidden; overscroll-behavior: none; }
+  .hoja-scroll { overflow-y: auto; overscroll-behavior-y: contain; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 6px; }
 
   /* ── BARRA INFERIOR ── */
   #tabbar { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tab-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--barra); border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr 1.2fr 1fr 1fr; z-index: 30; }
@@ -654,6 +667,7 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
 
     <!-- EN CURSO -->
     <section class="vista sin-tab" id="v-curso"></section>
+    <div class="barra-fija" id="barra-curso"></div>
 
     <!-- KM FINAL -->
     <section class="vista sin-tab" id="v-kmfinal"></section>
@@ -2071,7 +2085,7 @@ function precargarDias(fecha) {
 
 function menuPerfil() {
   abrirHoja(`<div class="hoja-tit"><h3>${esc(S.perfil ? S.perfil.nombre : '')}</h3><button class="cab-atras" onclick="cerrarHoja()" aria-label="Cerrar">${ic('cerrar', 22)}</button></div>
-    <div class="card"><button class="fila" onclick="cerrarHoja();refrescar({ silencioso: false })"><span class="veh-ic">${ic('deshacer', 22)}</span><div class="fila-tit" style="flex:1">Actualizar datos</div></button>
+    <div class="hoja-scroll"><div class="card"><button class="fila" onclick="cerrarHoja();refrescar({ silencioso: false })"><span class="veh-ic">${ic('deshacer', 22)}</span><div class="fila-tit" style="flex:1">Actualizar datos</div></button>
     <button class="fila" onclick="hojaPendientes()"><span class="veh-ic">${ic('reloj', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Pendientes de enviar</div><div class="fila-sub">${S.pend.length ? 'Guardado en esta tablet, se envía con cobertura' : 'Lo que hagas sin cobertura se guarda aquí'}</div></div>${S.pend.length ? `<span class="pill pill-info">${S.pend.length}</span>` : ''}${ic('chev', 20)}</button>
     ${puedeInstalar() ? `<button class="fila" onclick="cerrarHoja();instalarApp()"><span class="veh-ic">${ic('tel', 22)}</span><div class="fila-tit" style="flex:1">Instalar como app</div>${ic('chev', 20)}</button>` : ''}
     ${S.perfil && S.perfil.id ? `<button class="fila" onclick="cerrarHoja();go('mifirma')"><span class="veh-ic">${ic('firma', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Mi firma</div><div class="fila-sub">Sale en tus clases de la ficha DGT</div></div>${S.miFirma === false ? '<span class="pill pill-warn">Falta</span>' : (S.miFirma ? '<span class="pill pill-ok">Guardada</span>' : '')}${ic('chev', 20)}</button>` : ''}
@@ -2082,7 +2096,7 @@ function menuPerfil() {
     <button class="fila" onclick="menuTema()"><span class="veh-ic">${ic(TEMAS.find(x => x[0] === temaElegido())[3], 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Apariencia</div><div class="fila-sub">${TEMAS.find(x => x[0] === temaElegido())[1]}</div></div>${ic('chev', 20)}</button>
     <a class="fila" href="/legal/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="veh-ic">${ic('legal', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Legal y privacidad</div><div class="fila-sub">Aviso legal, privacidad, cookies y condiciones</div></div>${ic('chev', 20)}</a>
     <button class="fila" onclick="cerrarHoja();cambiarPerfil()"><span class="veh-ic">${ic('persona', 22)}</span><div class="fila-tit" style="flex:1">Cambiar de perfil</div>${ic('chev', 20)}</button>
-    <button class="fila" onclick="cerrarSesion()"><span class="veh-ic">${ic('salir', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Cerrar sesión</div>${cuentaEmail() ? `<div class="fila-sub">${esc(cuentaEmail())}</div>` : ''}</div></button></div>`);
+    <button class="fila" onclick="cerrarSesion()"><span class="veh-ic">${ic('salir', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Cerrar sesión</div>${cuentaEmail() ? `<div class="fila-sub">${esc(cuentaEmail())}</div>` : ''}</div></button></div></div>`);
 }
 const cuentaEmail = () => { const s = leerSesion(); return s && s.user ? s.user.email : ''; };
 
@@ -2970,9 +2984,10 @@ function renderCurso() {
     ${panelMarcas(F, 'trabajado', TRABAJADO, i => `toggleTrabajado(TRABAJADO[${i}],this)`)}
     <button class="dash-btn" id="btn-obs" onclick="abrirObservacion()">${ic('lapiz', 18)} ${F.observacion ? 'Editar observación' : 'Añadir observación'}</button>
     <div id="obs-vista" style="margin-top:10px;color:#C9CBD1;font-size:15px">${F.observacion ? esc(F.observacion) : ''}</div>
-    <div class="barra-fija"><div class="acciones-curso">${enPausa
+    `;
+  document.getElementById('barra-curso').innerHTML = `<div class="acciones-curso">${enPausa
       ? `<button class="btn btn-pri btn-lg" onclick="reanudarPractica()">${ic('play', 18)} Reanudar</button><button class="btn btn-lg btn-sec-osc" onclick="abrirKmFinal()">${ic('stop', 16)} Finalizar</button>`
-      : `<button class="btn btn-lg btn-pausa" onclick="pausarPractica()" aria-label="Pausar la práctica">${ic('pausa', 18)} Pausar</button><button class="btn btn-pri btn-lg" onclick="abrirKmFinal()">${ic('stop', 16)} Finalizar práctica</button>`}</div></div>`;
+      : `<button class="btn btn-lg btn-pausa" onclick="pausarPractica()" aria-label="Pausar la práctica">${ic('pausa', 18)} Pausar</button><button class="btn btn-pri btn-lg" onclick="abrirKmFinal()">${ic('stop', 16)} Finalizar práctica</button>`}</div>`;
   pintarMarcasAnteriores();
   pararTimer(); tickCrono();
   S.timer = setInterval(tickCrono, 1000);
