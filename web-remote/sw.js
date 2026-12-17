@@ -7,7 +7,7 @@
 //    en la tablet, con su propia lógica (offline.js), la última lectura y lo pendiente de enviar.
 //  - Avisos de la práctica (Web Push): los manda el servidor a su hora y aquí
 //    se muestran aunque la app esté cerrada; al tocarlos se abre la app.
-const VERSION = 'aulamovil-v8';
+const VERSION = 'aulamovil-v9';
 const ESPERA_PAGINA_MS = 3000;
 // Todo lo que la app necesita para abrirse sin cobertura (dentro del coche no hay datos)
 const FUENTES = ['barlow-400', 'barlow-500', 'barlow-600', 'barlow-700', 'barlow-condensed-600', 'barlow-condensed-700', 'ibm-plex-mono-500', 'ibm-plex-mono-600']

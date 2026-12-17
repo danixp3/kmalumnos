@@ -64,13 +64,13 @@ const SyncZonas=(()=>{
     const token=await tokenAcceso();
     if(uidDeToken(token)!==db.cuenta||cuentaActual()!==db.cuenta)throw Error('Cuenta cambiada');
     const headers={apikey:SUPABASE_ANON_KEY,Authorization:'Bearer '+token,'Content-Type':'application/json'};
-    const url=new URL(SUPABASE_URL+'/rest/v1/ajustes_empresa');
+    const url=new URL(SUPABASE_URL+'/rest/v1/zonas_gps');
     const opts={headers,signal:AbortSignal.timeout(15000),cache:'no-store'};
     if(op.tipo==='guardar'){
       url.searchParams.set('on_conflict','empresa_id,clave');
       headers.Prefer='resolution=merge-duplicates,return=minimal';
       opts.method='POST';
-      opts.body=JSON.stringify({empresa_id:db.cuenta,clave:op.clave,valor:op.valor,updated_at:new Date().toISOString()});
+      opts.body=JSON.stringify({empresa_id:db.cuenta,alumno_id:op.alumno_id,clave:op.clave,valor:op.valor});
     }else{
       url.searchParams.set('empresa_id','eq.'+db.cuenta);
       url.searchParams.set('select',op.tipo==='indice'?'clave,updated_at':'clave,valor,updated_at');
@@ -137,7 +137,7 @@ const SyncZonas=(()=>{
       if(retirada&&(!anterior||anterior==='retirada'))continue;
       const clave=await prefijo(db,r.alumno_id)+r.id;
       const valor=retirada?{deleted:true}:{plan,marcas:unir(r.datos.cobertura)};
-      await peticion(db,{tipo:'guardar',clave,valor});
+      await peticion(db,{tipo:'guardar',clave,valor,alumno_id:r.alumno_id});
       await db.poner('meta',claveLocal,retirada?'retirada':r.updated_at);
     }
   }

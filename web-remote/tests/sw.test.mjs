@@ -119,7 +119,7 @@ test('una versión nueva borra las cachés antiguas', async () => {
   await e.instalar();
   await new Promise(ok => e.manejadores.activate({ waitUntil: p => p.then(ok) }));
   assert.ok(!e.almacenes.has('aulamovil-v2'));
-  assert.ok([...e.almacenes.keys()].some(k => k === 'aulamovil-v8'));
+  assert.ok([...e.almacenes.keys()].some(k => k === 'aulamovil-v9'));
 });
 
 test('las rutas se abren desde la copia de esta versión sin esperar a una red bloqueada', async () => {
