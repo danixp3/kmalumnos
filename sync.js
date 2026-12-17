@@ -3589,7 +3589,43 @@ function onConflictos(cb) {
   _onConflictos = cb;
 }
 
+// El catálogo GPS y la cobertura tienen su propia caché. Nunca pasan por data.json.
+async function intercambioZonas(uid,op){
+  if(!uid||uid==='local'||!_creds||_conflictoEmpresa)return null;
+  const sb=await ensureClient();
+  if(!sb||_conflictoEmpresa||getEmpresaId()!==uid||getLocalEmpresaOwner()?.empresaId!==uid)return null;
+  const tabla=()=>sb.from('zonas_gps');
+  const zona=/^gps\.z\.[a-f0-9-]{36}$/;
+  const avance=/^gps\.p\.[a-f0-9]{64}\.[a-f0-9-]{36}$/;
+  let r;
+  if(op.tipo==='guardar'&&zona.test(op.clave)){
+    const z=op.valor;
+    if(!z||!Array.isArray(z.vias)||!Array.isArray(z.entorno)||JSON.stringify(z).length>3500000)throw Error('Zona demasiado grande');
+    r=await tabla().upsert({empresa_id:uid,clave:op.clave,valor:z,updated_at:new Date().toISOString()},{onConflict:'empresa_id,clave'});
+  }else if(op.tipo==='retirar'&&avance.test(op.clave)){
+    r=await tabla().update({valor:{deleted:true},updated_at:new Date().toISOString()}).eq('empresa_id',uid).eq('clave',op.clave);
+  }else if(op.tipo==='listar'&&/^gps\.p\.[a-f0-9]{64}\.$/.test(op.prefijo)&&Number.isSafeInteger(op.desde)&&op.desde>=0){
+    r=await tabla().select('clave,valor,updated_at').eq('empresa_id',uid).like('clave',op.prefijo+'%').order('clave').range(op.desde,op.desde+49);
+  }else throw Error('Consulta de zona incorrecta');
+  if(r.error)throw Error('No se pudo sincronizar la zona');
+  return getEmpresaId()===uid&&!_conflictoEmpresa?r.data||[]:null;
+}
+
+async function intercambioRutas(uid,cursor,filas){
+  const sb=await ensureClient();
+  if(!sb||!_creds||getEmpresaId()!==uid)return null;
+  if(filas.length){
+    const {error}=await sb.from('rutas').upsert(filas,{onConflict:'id'});
+    if(error)throw new Error(error.message);
+  }
+  const {data,error}=await sb.from('rutas').select('id,tipo,alumno_id,datos,updated_at,deleted,retirada,revision').gt('revision',cursor).order('revision').limit(100);
+  if(error)throw new Error(error.message);
+  return data;
+}
+
 module.exports = {
+  intercambioZonas,
+  intercambioRutas,
   sync,
   pushAll,
   cerrarOtrasSesiones,

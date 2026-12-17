@@ -784,7 +784,7 @@ function pintarDatosFicha(f) {
   const lapiz = '<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>';
   if (!fdEditando) {
     const plegada = fdPlegada();
-    const botones = `<div class="fd-acciones"><button type="button" class="btn btn-outline btn-sm" onclick="editarDatosFicha()">${fichaSvg(lapiz, 14)}Editar</button>
+    const botones = `<div class="fd-acciones"><button class="btn btn-outline btn-sm" onclick="abrirRutas(${a.id})">Rutas</button><button type="button" class="btn btn-outline btn-sm" onclick="editarDatosFicha()">${fichaSvg(lapiz, 14)}Editar</button>
       <button type="button" class="btn btn-gray btn-sm" onclick="plegarDatosFicha(${!plegada})" aria-expanded="${!plegada}">${plegada ? 'Ver todos' : 'Ocultar'}</button></div>`;
     if (plegada) {
       const resumen = [a.n_registro && `Nº ${esc(a.n_registro)}`, a.dni && `DNI ${esc(a.dni)}`, a.telefono && esc(a.telefono), a.email && esc(a.email),

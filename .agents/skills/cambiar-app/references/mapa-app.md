@@ -207,3 +207,8 @@ jest.mock('@supabase/supabase-js', () => ({
 }));
 ```
 Luego `resetData`, sembrar `data.json` a mano (patrón `writeData(baseData())` de sync.test.js), llamar `sync.sync()`/`pushAll()` y comprobar `mockRemote.tables` y/o los ficheros locales. `mockRemote.online = false` simula estar sin conexión.
+
+## Rutas en desarrollo (2026-12-15)
+Ver RUTAS.md. Editor en renderer/rutas.js desde Alumnos, ficha y Reservas. Comparte web-remote/rutas con el móvil. db/rutas.js instala IPC y sync.intercambioRutas usa un cursor de revisión por cuenta con cola en IndexedDB. Es independiente del JSON y de la cola de clases. Probar scripts/prueba-rutas-ui.cjs y scripts/prueba-rutas-sql.cjs. Migración sin aplicar.
+Con el servidor de D activo, node scripts/comprobar-mapas.cjs valida Ourense y electron scripts/rutas-escritorio.cjs comprueba el editor con un perfil temporal.
+Zonas GPS en renderer/zonas-gps.js. El IPC calles-zona de db/rutas.js lee zonas.sqlite generado con mapas/indexar-zonas.py. Los perímetros y ajustes se guardan por cuenta en IndexedDB, meta/zonasGPS. La app publica automáticamente las calles y su contexto con sync.intercambioZonas y muestra la cobertura del alumno en Progreso. La migración 2026-12-17_zonas_gps.sql está aplicada, independiente de rutas. Probar scripts/prueba-zonas-sql.cjs. Exportar .aulazona es opcional. Ver RUTAS.md y tests/zonas-gps.test.js.

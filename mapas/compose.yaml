@@ -1,0 +1,32 @@
+# Solo escucha en el equipo de prueba. En producción, proxy autenticado con HTTPS.
+services:
+  preparar:
+    image: ghcr.io/onthegomap/planetiler:latest
+    profiles: ["preparar"]
+    volumes:
+      - ./datos:/data
+    command: ["--osm-path=/data/zona.osm.pbf","--output=/data/zona.mbtiles","--download"]
+  motor:
+    image: ghcr.io/nilsnolde/docker-valhalla/valhalla:latest
+    volumes:
+      - ./datos:/custom_files
+    environment:
+      - build_elevation=False
+      - build_admins=True
+  mapa:
+    image: maptiler/tileserver-gl:latest
+    volumes:
+      - ./datos:/data:ro
+    command: ["--file","zona.mbtiles"]
+  interfaz:
+    image: node:24-alpine
+    command: ["node","/app/servidor.cjs"]
+    volumes:
+      - ./servidor.cjs:/app/servidor.cjs:ro
+    ports:
+      - "127.0.0.1:7070:7070"
+    depends_on: [motor,mapa]
+    environment:
+      - MOTOR=http://motor:8002
+      - MAPA=http://mapa:8080
+      - HOST=0.0.0.0

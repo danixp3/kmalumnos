@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <!-- Seguridad: solo se carga lo que va dentro de la app (sin scripts, estilos ni conexiones de fuera) -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' data: blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' http://127.0.0.1:7070; worker-src 'self' blob:; media-src 'self' data: blob:; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
 <title>AulaMovil — Gestión de prácticas</title>
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -829,7 +829,7 @@
       <div id="view-alumnos">
         <div class="page-header">
           <div>
-            <div class="page-title">Alumnos</div>
+            <div class="page-title">Alumnos <button class="btn btn-sm btn-outline" onclick="abrirRutas()">Rutas</button></div>
             <div class="page-subtitle" id="alumnos-resumen">Gestión de alumnos y sus prácticas</div>
           </div>
           <div class="page-actions">
@@ -3712,6 +3712,17 @@ Pedro Ruiz,Moto 1,2026-01-16,12000,12043,17:30,</pre>
 <script src="renderer/bloqueo.js"></script>
 <script src="renderer/legal.js"></script>
 <script src="renderer/enlace-firma.js"></script>
+<link rel="stylesheet" href="web-remote/rutas/maplibre-gl.css"><link rel="stylesheet" href="web-remote/rutas/rutas.css">
+<script src="web-remote/rutas/maplibre-gl.js"></script>
+<script src="web-remote/rutas/config.js"></script>
+<script src="web-remote/rutas/motor.js"></script>
+<script src="web-remote/rutas/zonas.js"></script>
+<script src="web-remote/rutas/zonas-sync.js"></script>
+<script src="web-remote/rutas/datos.js"></script>
+<script src="web-remote/rutas/mapa.js"></script>
+<script src="web-remote/rutas/interfaz.js"></script>
+<script src="renderer/zonas-gps.js"></script>
+<script src="renderer/rutas.js"></script>
 <script src="renderer/arranque.js"></script>
 </body>
 </html>

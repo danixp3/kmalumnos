@@ -257,6 +257,10 @@ contextBridge.exposeInMainWorld('api', {
   activarSucursal:    (id, activa)                => ipcRenderer.invoke('activar-sucursal', id, activa),
 
   // Reservas (agenda/solicitudes de práctica, Bloque 2 SaaS — sin UI todavía)
+  cuentaRutas: () => ipcRenderer.invoke('cuenta-rutas'),
+  callesZona: limites => ipcRenderer.invoke('calles-zona',limites),
+  syncZonas: (uid,op) => ipcRenderer.invoke('sync-zonas',uid,op),
+  syncRutas: (...args) => ipcRenderer.invoke('sync-rutas',...args),
   getReservas:        (sucursalId)                => ipcRenderer.invoke('get-reservas', sucursalId),
   addReserva:         (datos)                     => ipcRenderer.invoke('add-reserva', datos),
   updateReserva:      (id, campos)                => ipcRenderer.invoke('update-reserva', id, campos),

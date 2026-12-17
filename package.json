@@ -19,6 +19,7 @@
       "main.js",
       "preload.js",
       "renderer/**/*",
+      "web-remote/rutas/**/*",
       "db.js",
       "db/**/*",
       "sync.js",

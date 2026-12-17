@@ -616,6 +616,7 @@ ipcMain.handle('activar-sucursal', (_, id, activa) => { db.activarSucursal(id, a
 // Reservas (agenda, "solicitudes de práctica" — Bloque 2 SaaS): CRUD
 // mecánico, la lógica de compatibilidad hacia atrás vive en db/reservas.js
 // y en sync.js (sin UI todavía, ver db/reservas.js).
+require('./db/rutas').instalarRutas(ipcMain, sync);
 ipcMain.handle('get-reservas', (_, sucursalId) => db.getReservas(sucursalId));
 ipcMain.handle('add-reserva', (_, datos) => db.addReserva(datos));
 ipcMain.handle('update-reserva', (_, id, campos) => { db.updateReserva(id, campos); return true; });

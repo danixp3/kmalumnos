@@ -64,6 +64,7 @@ function renderReservasLista() {
       acciones += `<button class="btn btn-sm" style="background:var(--info-bg);color:var(--info-fg)" onclick="marcarRealizadaReserva(${r.id})">Marcar realizada</button>
         <button class="btn btn-sm" style="background:var(--danger-light);color:var(--danger-fg)" onclick="cancelarReserva(${r.id})">Cancelar</button>`;
     }
+    if (r.alumno_id && !['cancelada','realizada'].includes(r.estado)) acciones += `<button class="btn btn-outline btn-sm" onclick="abrirRutas(${r.alumno_id},${r.id})">Ruta</button>`;
     acciones += `<button class="btn btn-warn btn-sm" onclick="abrirEditarReserva(${r.id})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg> Editar</button>
       <button class="btn btn-danger btn-sm" onclick="borrarReserva(${r.id})"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg> Borrar</button>`;
 
