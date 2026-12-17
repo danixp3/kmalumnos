@@ -712,13 +712,15 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
 <div id="toast" hidden></div>
 
 <link rel="stylesheet" href="rutas/maplibre-gl.css"><link rel="stylesheet" href="rutas/rutas.css">
-<script src="rutas/maplibre-gl.js"></script>
 <script src="rutas/config.js"></script>
 <script src="rutas/motor.js"></script>
+<script src="rutas/zonas.js"></script>
+<script src="rutas/zonas-sync.js"></script>
 <script src="rutas/datos.js"></script>
 <script src="rutas/mapa.js"></script>
 <script src="rutas/interfaz.js"></script>
 <script src="rutas/conduccion.js"></script>
+<script src="rutas/zonas-movil.js"></script>
 <script src="rutas/movil.js"></script>
 <script src="/offline.js"></script>
 <script>
@@ -726,7 +728,7 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
 // La clase normal sigue funcionando aunque falte algún recurso del mapa sin conexión.
 const RutaMovil = typeof PilotoMovil!=='undefined' && typeof MapaRuta!=='undefined' &&
   typeof MotorRuta!=='undefined' && typeof DatosRuta!=='undefined' && typeof VistaRuta!=='undefined' &&
-  typeof Conduccion!=='undefined' && typeof maplibregl!=='undefined' ? PilotoMovil : {
+  typeof Conduccion!=='undefined' && typeof SyncZonas!=='undefined' && typeof ZonasGPS!=='undefined' && typeof ZonaMovil!=='undefined' ? PilotoMovil : {
     comprobarPerfil(){},visible:()=>false,permitido:()=>false,controles:()=>'',iniciar(){},parar(){},
     reanudar(){},finalizar(){},sincronizar(){},async preparar(){},async asociar(){}
   };
@@ -1871,6 +1873,7 @@ if (!window.Capacitor?.isNativePlatform() && 'serviceWorker' in navigator && loc
 async function entrarApp() {
   await RutaMovil.comprobarPerfil();
   cargarFlujo();
+  if(S.flujo?.gpsId&&flujoActivo())RutaMovil.reanudar(S.flujo);
   S.fecha = S.hoy = fechaLocal();
   // Primero lo que ya hay en el teléfono (un instante) y la red, detrás. Con tope: si el
   // almacén del navegador tardara, la app se abre igual y los datos llegan de la red.
@@ -2005,7 +2008,7 @@ function renderHoy() {
   if (!cargando && !r.total && !S.jornada.sin_cerrar.length && !esHoy) html += '<div class="vacio">Sin clases este día.</div>';
   if (!esHoy && S.fecha < S.hoy && S.fecha >= sumaDias(S.hoy, -DIAS_ANOTAR)) html += `<button class="btn btn-sec" style="margin-top:14px" onclick="abrirAnotar({fecha:'${S.fecha}',volverA:'hoy'})">${ic('mas', 20)} Anotar una clase de este día</button>`;
   else if (esHoy) html += `<button class="lnk lnk-suave lnk-olvido" onclick="abrirAnotar({volverA:'hoy'})">${ic('hist', 18)} ¿Se te olvidó anotar una clase? Anotar clase pasada</button>`;
-  if (esHoy && RutaMovil.visible()) html += `<button class="accion-ex" onclick="RutaMovil.abrir()"><span class="ex-ic">${ic('bandera',24)}</span><span class="ex-tx"><span class="ex-tit">Rutas y mapas</span><span class="ex-sub">Preparar mapas sin cobertura</span></span>${ic('chev',20)}</button>`;
+  if (esHoy && RutaMovil.visible()) html += `<button class="accion-ex" onclick="RutaMovil.abrir()"><span class="ex-ic">${ic('bandera',24)}</span><span class="ex-tx"><span class="ex-tit">Rutas y mapas</span><span class="ex-sub">Recorridos, zonas GPS y mapas</span></span>${ic('chev',20)}</button>`;
   if (esHoy) html += `<button class="accion-ex" onclick="abrirListaExamenes()"><span class="ex-ic">${ic('bandera', 24)}</span><span class="ex-tx"><span class="ex-tit">Ver exámenes</span><span class="ex-sub">Consulta y edita los exámenes anotados</span></span>${ic('chev', 20)}</button>
     <button class="accion-ex" onclick="abrirExamen()"><span class="ex-ic">${ic('mas', 24)}</span><span class="ex-tx"><span class="ex-tit">Anotar un examen</span><span class="ex-sub">Apto, no apto o apuntar el día</span></span>${ic('chev', 20)}</button>`;
   document.getElementById('v-hoy').innerHTML = html;
@@ -2512,6 +2515,7 @@ function fijarAlumnoIniciar(id) {
     if (mejorA && mejorA !== S.anotar.vehiculo_id && (!actualA || cocheSirve(actualA, al) === 'no' || !cocheHabitual())) S.anotar.vehiculo_id = mejorA;
     renderAnotar(); return;
   }
+  if(S.iniciar.alumno_id!==id){delete S.iniciar.plan;delete S.iniciar.sinGps}
   S.iniciar.alumno_id = id; S.iniciar.tipo = tipoClaseDe(al);
   const mejor = cocheParaAlumno(al), actual = vehiculo(S.iniciar.vehiculo_id);
   if (mejor && mejor !== S.iniciar.vehiculo_id && (!actual || cocheSirve(actual, al) === 'no' || !cocheFijado())) { S.iniciar.vehiculo_id = mejor; S.iniciar.km = S.iniciar.kmApp = String(kmSugerido(mejor) || ''); }
@@ -2863,6 +2867,7 @@ async function continuarPractica(id) {
     const J = S.jornada.practicas.some(x => x.id === id) ? S.jornada : S.jornadaHoy;
     const ses = agruparSesiones(J.practicas.filter(x => x.km_final > 0)).find(g => g.ids.includes(id));
     const F = S.flujo;
+    if(!F.cerrada&&F.gpsId)RutaMovil.finalizar(F,false);
     F.cerrada = true; F.km_final = p.km_final;
     if (ses && ses.ids.length > 1) Object.assign(F, { practica_id: ses.ids[0], practica_ids: ses.ids, n_clases: ses.n, clase_n: ses.clase_n, km_inicial: ses.km_inicial, km_final: ses.km_final, hora_inicio: ses.hora_inicio, hora_fin: ses.hora_fin });
     else Object.assign(F, { practica_ids: [p.id], n_clases: p.fraccion || 1 });
@@ -2887,8 +2892,9 @@ async function comprobarFlujoRemoto() {
     if (!res.ok || res.headers.get('x-desde-cache')) return;
     const d = await res.json();
     if (S.flujo !== F || !flujoActivo() || F.local) return;   // mientras tanto cambió la situación aquí
-    if (d.estado === 'cancelada' || d.estado === 'no_existe') { RutaMovil.parar(F,true); F.cancelada = true; guardarFlujo(); if (S.vista === 'curso') renderCurso(); else if (S.vista === 'hoy') renderHoy(); hojaClaseCancelada(); }
-    else if (d.estado === 'cerrada') { RutaMovil.parar(F,true); hojaClaseCerradaFuera(d); }
+    if (['cancelada','no_existe','cerrada'].includes(d.estado))document.querySelector('dialog.rt-conduccion')?.close();
+    if (d.estado === 'cancelada' || d.estado === 'no_existe') { F.cortes?.push(Date.now()); RutaMovil.parar(F); F.cancelada = true; guardarFlujo(); if (S.vista === 'curso') renderCurso(); else if (S.vista === 'hoy') renderHoy(); hojaClaseCancelada(); }
+    else if (d.estado === 'cerrada') { RutaMovil.parar(F); hojaClaseCerradaFuera(d); }
   } catch { /* sin red no se puede saber: se sigue como hasta ahora */ }
   finally { S.comprobandoFlujo = false; }
 }
@@ -2907,11 +2913,13 @@ function recuperarClaseCancelada() {
   // Pasa a ser una clase de este teléfono (sin practica_id): al cerrarla nace UNA operación «registrar» con todos sus datos
   Object.assign(F, { local: true, cid: Offline.nuevoId(), practica_id: null, practica_ids: [], cancelada: false, recuperada: true, deOtroTelefono: false });
   guardarFlujo();
+  RutaMovil.reanudar(F);
   toast('Sigue la clase: al terminarla se guardará de nuevo con sus km.', 4200);
   if (S.vista === 'curso') renderCurso(); else if (S.vista === 'kmfinal') renderKmFinal(); else go('curso');
 }
 async function descartarClaseCancelada() {
   cerrarHoja();
+  await RutaMovil.parar(S.flujo,true);
   await avisosPractica('cancelar');
   S.flujo = null; guardarFlujo(); pararTimer();
   toast('Clase descartada');
@@ -2927,6 +2935,7 @@ function hojaClaseCerradaFuera(d) {
 async function cerrarClaseCerradaFuera(firmar, kmIni, kmFin) {
   const F = S.flujo; cerrarHoja(); if (!F) return;
   const id = F.practica_id;
+  if(F.gpsId)await RutaMovil.finalizar(F,false);
   await avisosPractica('cancelar');
   await cargarJornada();
   if (firmar) {
@@ -3236,7 +3245,7 @@ async function continuarFirma() {
       // No caben los km automáticos (la siguiente práctica del coche empieza muy cerca): a escribirlos
       if (data.codigo === 'km_no_caben') { F.kmModo = 'manual'; guardarFlujo(); renderKmFinal(); toast(data.error, 5000); return; }
       // Otro teléfono canceló la clase: se ofrece guardarla igualmente con los km escritos aquí
-      if (data.codigo === 'practica_cancelada') { RutaMovil.parar(F,true); F.cancelada = true; guardarFlujo(); btn.disabled = false; btn.innerHTML = 'Continuar a la firma ' + ic('flecha', 20); hojaClaseCancelada(); return; }
+      if (data.codigo === 'practica_cancelada') { F.cortes?.push(Date.now()); RutaMovil.parar(F); F.cancelada = true; guardarFlujo(); btn.disabled = false; btn.innerHTML = 'Continuar a la firma ' + ic('flecha', 20); hojaClaseCancelada(); return; }
       throw new Error(data.error || 'No se pudo cerrar la práctica');
     }
     // Otro teléfono ya la había cerrado: se conservan SUS km (pueden estar ya firmados)
@@ -3244,7 +3253,7 @@ async function continuarFirma() {
       const escrito = kf;
       kf = parseInt(data.km_final) || kf; if (data.km_inicial) F.km_inicial = data.km_inicial;
       if (!auto && kf !== escrito) toast(`Esta clase ya estaba cerrada desde otro teléfono (km ${miles(F.km_inicial)} → ${miles(kf)}): se conservan esos km.`, 6000);
-      if (data.firmada) { RutaMovil.parar(F,true); F.practica_ids = data.practica_ids; await terminarFlujo('Esta clase ya estaba cerrada y firmada desde otro teléfono.'); return; }
+      if (data.firmada) { F.practica_ids = data.practica_ids; await RutaMovil.finalizar(F,false); await terminarFlujo('Esta clase ya estaba cerrada y firmada desde otro teléfono.'); return; }
     }
     if (auto) kf = parseInt(data.km_final) || F.km_inicial;
     F.min_efectivos = minEfectivos(F); F.pausada_ms = null;
@@ -3966,6 +3975,7 @@ async function corrGuardar(firmarAhora) {
 function firmarDesdeDetalle() {
   const p = S.detalle; if (!p) return;
   if (flujoActivo() && S.flujo.practica_id !== p.id) { toast('Termina primero la práctica en curso.'); return; }
+  if(S.flujo?.gpsId&&!S.flujo.cerrada)RutaMovil.finalizar(S.flujo,false);
   S.flujo = {
     practica_id: p.id, alumno_id: p.alumno_id, alumno_nombre: p.alumno_nombre, vehiculo_id: p.vehiculo_id, vehiculo_nombre: p.vehiculo_nombre, matricula: p.matricula,
     km_inicial: p.km_inicial, km_final: p.km_final, inicio_ms: Date.now(), hora_inicio: p.hora_inicio, hora_fin: p.hora_fin,
@@ -4040,7 +4050,7 @@ async function cancelarPractica(id) {
       res = await postJSON('/api/cancelar-practica', { ...cuerpo, forzar: true }); data = await res.json();
     }
     if (!res.ok || !data.ok) throw new Error(data.error || 'No se pudo cancelar');
-    if (S.flujo && S.flujo.practica_id === id) { S.flujo = null; guardarFlujo(); }
+    if (S.flujo && S.flujo.practica_id === id) { RutaMovil.parar(S.flujo,true); S.flujo = null; guardarFlujo(); }
     cerrarHoja(); toast('Práctica cancelada');
     if (S.cal) S.cal.cache = {};
     await cargarTodo();

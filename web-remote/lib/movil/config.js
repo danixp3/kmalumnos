@@ -16,7 +16,7 @@ export default async function handler(req, res) {
 
   const { data, error } = await withRetry(() => supabase
     .from('ajustes_empresa').select('clave, valor')
-    .eq('empresa_id', auth.empresaId));
+    .eq('empresa_id', auth.empresaId).in('clave',['zonas','duracion_clase_min','km_auto_movil','centro']));
   const ajustes = error ? [] : (data || []);
   const zonas = ajustes.find(a => a.clave === 'zonas');
   const duracion = ajustes.find(a => a.clave === 'duracion_clase_min');

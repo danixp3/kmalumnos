@@ -3,6 +3,7 @@ const MapaRuta = (() => {
   async function pedir(path,opciones={}){
     if(base.startsWith('http:')&&!window.api?.cuentaRutas)throw Error('El cálculo de rutas está disponible en el ordenador');
     const r=await fetch(base+path,{...opciones,signal:AbortSignal.timeout(15000)});
+    if(path==='/route'&&r.status===422)throw Object.assign(Error('No se pudo trazar la ruta. Comprueba las paradas y el servidor.'),{sinRuta:true});
     if(!r.ok)throw Error('Servicio de mapas no disponible ('+r.status+')');
     return r;
   }
@@ -18,23 +19,37 @@ const MapaRuta = (() => {
     }
     return lista;
   }
-  async function descargar(db,b,nombre,progreso) {
+  async function descargar(db,b,nombre,progreso,seguir=()=>true) {
     const lista=claves(b);
-    let i=0;
-    for(const k of lista){
-      if(!await db.leer('mapas',k)){
-        const res=await pedir('/tiles/'+k+'.png');
-        if(!res.headers.get('content-type')?.startsWith('image/'))throw Error('Mapa incompleto');
-        await db.poner('mapas',k,await res.arrayBuffer());
+    let indice=0,completos=0,error=null;
+    async function trabajador(){
+      while(!error&&indice<lista.length&&seguir()){
+        const k=lista[indice++];
+        try{
+          if(!await db.leer('mapas',k)){
+            const res=await pedir('/tiles/'+k+'.png');
+            if(!res.headers.get('content-type')?.startsWith('image/'))throw Error('Mapa incompleto');
+            await db.poner('mapas',k,await res.arrayBuffer());
+          }
+          progreso(++completos,lista.length);
+        }catch(e){error=e}
       }
-      progreso(++i,lista.length);
     }
-    const areas=await db.leer('meta','areas')||[];
+    await Promise.all([trabajador(),trabajador(),trabajador()]);
+    if(error)throw error;
+    if(!seguir())return;
+    const areas=(await db.leer('meta','areas')||[]).filter(a=>!a.b.every((x,i)=>x===b[i]));
     await db.poner('meta','areas',[...areas,{nombre,b,fecha:Date.now()}]);
   }
   const cubierto=(p,areas)=>areas.some(({b})=>p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]);
   function crear(contenedor,db,avisar) {
     const protocolo='aula'+Math.random().toString(36).slice(2);
+    let transparente;
+    async function fondo(){
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
+      const png=await new Promise(resolve=>canvas.toBlob(resolve));
+      return png.arrayBuffer();
+    }
     maplibregl.addProtocol(protocolo,async ({url})=>{
       const k=url.split('://')[1].replace('.png','');
       const copia=await db.leer('mapas',k);
@@ -43,9 +58,8 @@ const MapaRuta = (() => {
       catch{
         avisar();
         // Tile transparente fuera de cobertura para mantener visible la ruta.
-        const canvas=document.createElement('canvas');canvas.width=canvas.height=256;
-        const png=await new Promise(resolve=>canvas.toBlob(resolve));
-        return {data:await png.arrayBuffer()};
+        transparente??=fondo();
+        return {data:(await transparente).slice(0)};
       }
     });
     const estilo=getComputedStyle(contenedor);
@@ -53,25 +67,47 @@ const MapaRuta = (() => {
     const map=new maplibregl.Map({container:contenedor,center:[-7.863,42.336],zoom:13,minZoom:8,maxZoom:19,
       style:{version:8,sources:{calles:{type:'raster',tileSize:256,maxzoom:16,tiles:[protocolo+'://{z}/{x}/{y}.png'],attribution:'© OpenStreetMap contributors'}},
       layers:[{id:'base',type:'background',paint:{'background-color':colorMapa('--bg')}},{id:'mapa',type:'raster',source:'calles',paint:{'raster-fade-duration':0}}]}});
+    // Cambiar la cartografía sin transformar los colores de trazados ni controles.
+    const colores=new Map();
+    function tema(){
+      if(!map.getLayer('mapa'))return;
+      const oscuro=contenedor.matches(':is(body[data-theme="oscuro"],body[data-theme="negro"],:root[data-tema="oscuro"],:root[data-tema="negro"],body.oscuro) *');
+      map.setPaintProperty('base','background-color',colorMapa('--bg'));
+      map.setPaintProperty('mapa','raster-brightness-min',oscuro ? .96 : 0);
+      map.setPaintProperty('mapa','raster-brightness-max',oscuro ? .08 : 1);
+      map.setPaintProperty('mapa','raster-hue-rotate',oscuro?180:0);
+      for(const [id,color] of colores)if(map.getLayer(id))map.setPaintProperty(id,'line-color',colorMapa('--rt-'+color));
+    }
+    const temas=new MutationObserver(tema);
+    for(const nodo of [document.documentElement,document.body])temas.observe(nodo,{attributes:true,attributeFilter:['data-theme','data-tema','class']});
+    map.once('style.load',tema);
+    map.once('remove',()=>temas.disconnect());
+    const observador=new ResizeObserver(()=>map.resize());
+    observador.observe(contenedor);
+    map.once('remove',()=>observador.disconnect());
     map.on('error',e=>{
       if(e.sourceId==='calles'||e.error?.message==='Failed to fetch')avisar();
       else console.error(e.error||e);
     });
     map.once('remove',()=>maplibregl.removeProtocol(protocolo));
     map.addControl(new maplibregl.NavigationControl({showCompass:false}));
-    function lineas(id,grupos,color,grosor=5){
+    function lineas(id,grupos,color,grosor=5,discontinua=false){
       const data={type:'Feature',properties:{},geometry:{type:'MultiLineString',coordinates:grupos.filter(g=>g.length>1)}};
       if(map.getSource(id))map.getSource(id).setData(data);
       else if(map.isStyleLoaded()||map.getLayer('base')){
-        map.addSource(id,{type:'geojson',data});
-        map.addLayer({id,source:id,type:'line',paint:{'line-width':grosor,'line-color':colorMapa('--rt-'+color),'line-opacity':0.8}});
-      }else map.once('load',()=>lineas(id,grupos,color,grosor));
+        colores.set(id,color);map.addSource(id,{type:'geojson',data});
+        const antes=id==='zona-entorno'?['zona-pendiente','zona-recorrida','zona-seleccion'].find(k=>map.getLayer(k)):undefined;
+        map.addLayer({id,source:id,type:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-width':grosor,'line-color':colorMapa('--rt-'+color),'line-opacity':discontinua ? .78 : .94,...(discontinua?{'line-dasharray':[2,2]}:{})}},antes);
+      }else map.once('load',()=>lineas(id,grupos,color,grosor,discontinua));
     }
     function encuadrar(coords){
       if(!coords.length)return;
       const limites=new maplibregl.LngLatBounds();
       coords.forEach(c=>limites.extend(c.slice(0,2)));
-      map.fitBounds(limites,{padding:48,maxZoom:16,duration:0});
+      const margen=Math.max(0,Math.min(48,contenedor.clientHeight/5,contenedor.clientWidth/5));
+      const alto=contenedor.clientHeight;
+      const arriba=Math.min(alto*.42,Math.max(margen,(contenedor.nextElementSibling?.offsetHeight||0)+34));
+      map.fitBounds(limites,{padding:{top:arriba,bottom:margen,left:margen,right:margen},maxZoom:16,duration:0});
     }
     function marca(c,texto,titulo,color,click,mover){
       const el=document.createElement('button');el.className='rt-pin';el.textContent=texto;el.title=titulo;el.style.backgroundColor=color;
@@ -80,7 +116,7 @@ const MapaRuta = (() => {
       if(mover)m.on('dragend',()=>mover(m.getLngLat().toArray()));
       return m;
     }
-    return {map,lineas,encuadrar,marca};
+    return {map,lineas,encuadrar,marca,tema};
   }
   async function calles(tramos){
     const nombres=new Set();
