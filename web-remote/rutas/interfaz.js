@@ -73,16 +73,19 @@ const VistaRuta=(()=>{
   }
   function descargas(v,db){
     const c=document.createElement('details');
-    c.innerHTML=`<summary>Mapas sin conexión</summary><p>Centra y acerca el mapa al área que quieras guardar.</p>
-    <input class="campo" id="rt-area" placeholder="Nombre de la zona"><button class="rt-item btn ${v.d.classList.contains('modal')?'btn-outline':'btn-sec'}" id="rt-descargar">Descargar zona visible</button><p id="rt-areas"></p>`;
+    c.innerHTML='<summary>Mapas sin conexión</summary>';
     v.panel.append(c);
+    let mostrarAreas;
     async function lista(){
       const areas=await db.leer('meta','areas')||[];
+      if(mostrarAreas)return mostrarAreas(areas);
       v.q('#rt-areas').textContent=areas.map(a=>a.nombre).join(' · ')||'Sin zonas descargadas';
     }
-    lista();
     // Archivo binario local. Solo cartografía, nunca expedientes ni coordenadas GPS de prácticas.
     if(v.d.classList.contains('modal')){
+      c.insertAdjacentHTML('beforeend',`<p>Guarda la zona visible en este equipo. En el móvil también puedes descargar el mapa directamente desde Rutas y mapas.</p>
+        <input id="rt-area" placeholder="Nombre de la zona" aria-label="Nombre de la zona del mapa">
+        <button class="rt-item btn btn-outline" id="rt-descargar">Descargar zona visible</button><p id="rt-areas"></p>`);
       const exportar=document.createElement('button');
       exportar.className='rt-item btn btn-outline';exportar.id='rt-exportar';
       exportar.textContent='Exportar última zona para el móvil';c.append(exportar);
@@ -105,11 +108,14 @@ const VistaRuta=(()=>{
     }else{
       const selector=document.createElement('input');selector.type='file';selector.id='rt-archivo';selector.className='rt-fichero';
       const etiqueta=document.createElement('label');etiqueta.className='btn btn-sec rt-elegir';etiqueta.textContent='Importar mapa';
-      etiqueta.append(selector);c.prepend(etiqueta);
-      if(SERVICIO_RUTAS.startsWith('http:')){
-        c.querySelector('p').textContent='Elige un archivo .aulamapa para usarlo sin cobertura.';
-        v.q('#rt-area').hidden=true;v.q('#rt-descargar').style.display='none';
-      }
+      etiqueta.append(selector);c.append(etiqueta);
+      const actualizar=async()=>{
+        await lista();
+        if(document.getElementById('rt-asignada')&&S.iniciar)RutaMovil.preparar(S.iniciar).catch(()=>{});
+      };
+      mostrarAreas=MapasCiudad.panel(v,db,c,selector,actualizar);
+      v.panel.prepend(c);
+      lista();
       selector.onchange=async()=>{
         const f=selector.files[0];if(!f)return;
         selector.disabled=true;
@@ -133,24 +139,20 @@ const VistaRuta=(()=>{
             pares.push([k,contenido.slice(pos,pos+len)]);pos+=len;
           }
           if(!v.d.open)return;
-          const areas=(await db.leer('meta','areas')||[]).filter(a=>!a.b.every((x,i)=>x===area.b[i]));
-          await db.guardarMapa(pares,[...areas,{nombre:area.nombre.slice(0,100),b:area.b,fecha:Date.now()}]);
+          await db.guardarMapa(pares,{nombre:area.nombre.slice(0,100),b:area.b,fecha:Date.now()});
           if(!v.d.open)return;
-          await lista();v.estado('Mapa importado');v.aviso('');
-          if(document.getElementById('rt-asignada')&&S.iniciar)RutaMovil.preparar(S.iniciar).catch(()=>{});
+          await actualizar();v.estado('Mapa importado');v.aviso('');
           const fuente=v.map.getSource('calles');
           if(fuente){
-            const capa=v.map.getStyle().layers.find(l=>l.id==='mapa');
-            const opciones=fuente.serialize();
-            v.map.removeLayer('mapa');v.map.removeSource('calles');
-            v.map.addSource('calles',opciones);
-            v.map.addLayer(capa,v.map.getStyle().layers[1]?.id);v.tema();
+            fuente.setTiles(fuente.serialize().tiles.map(url=>url.split('?')[0]+'?v='+Date.now()));
           }
           v.map.fitBounds(area.b,{padding:12});
         }catch(e){v.estado(previo);v.aviso(e.message==='grande'?'El mapa supera 96 MB. Exporta una zona más pequeña.':'No se pudo abrir el mapa. Comprueba el archivo y el espacio disponible.')}
         finally{selector.disabled=false;selector.value=''}
       };
+      return;
     }
+    lista();
     let pendiente='';
     v.boton('#rt-descargar',async()=>{
       const nombre=v.q('#rt-area').value.trim();

@@ -12,6 +12,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/mapa",
+      "destination": "/api/movil?op=mapa"
+    },
+    {
       "source": "/api/hoy",
       "destination": "/api/movil?op=hoy"
     },

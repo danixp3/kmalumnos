@@ -2,11 +2,22 @@
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const raiz=path.resolve('web-remote');
-const tipos={'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+const tipos={'.tsv':'text/plain','.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png','.woff2':'font/woff2','.webmanifest':'application/manifest+json'};
+let peticiones=0,interrumpir=false;
 const cabeceras=JSON.parse(fs.readFileSync(path.join(raiz,'vercel.json'))).headers.flatMap(r=>r.headers).filter(h=>['Permissions-Policy','Content-Security-Policy'].includes(h.key));
-const server=http.createServer((req,res)=>{
+const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
  const p=url.pathname==='/'?'/index.html':url.pathname;
+ if(p==='/api/mapa'&&process.env.PROBAR_CIUDAD){
+   peticiones++;
+   if(interrumpir){res.writeHead(503);res.end();return}
+   const {default:mapa}=await import('../web-remote/lib/movil/mapa.js');
+   let body='';for await(const parte of req)body+=parte;
+   req.body=JSON.parse(body);
+   res.status=n=>{res.statusCode=n;return res};
+   res.json=o=>res.end(JSON.stringify(o));
+   return mapa(req,res);
+ }
  if(!/^\/(?:rutas\/|icons\/|fonts\/)?[a-zA-Z0-9._-]+$/.test(p)||!tipos[path.extname(p)]){res.writeHead(404);res.end();return}
  const f=path.join(raiz,p);
  if(!fs.existsSync(f)){res.writeHead(404);res.end();return}
@@ -40,8 +51,31 @@ const server=http.createServer((req,res)=>{
      if(!RutaMovil.permitido()||RutaMovil.visible()||typeof maplibregl!=='undefined')throw Error('El piloto no está en reposo');
      RutaMovil.alternar();cerrarHoja();await RutaMovil.abrir();
    });
-   await p.locator('#rt-archivo').setInputFiles(process.env.MAPA_PRUEBA);
-   await p.getByText('Mapa importado',{exact:true}).waitFor();
+   if(process.env.PROBAR_CIUDAD){
+     await p.setViewportSize({width:390,height:844});
+     await ctx.grantPermissions(['geolocation'],{origin:base});
+     await ctx.setGeolocation({longitude:-3.7038,latitude:40.4168,accuracy:4});
+     await p.click('#rt-ubicar');
+     await p.waitForFunction(()=>document.querySelector('#rt-guardar-ciudad').textContent.includes('mi ubicación'));
+     await p.fill('#rt-ciudad','Ourense');
+     await p.locator('#rt-resultados button').first().click();
+     assert.equal(await p.inputValue('#rt-lado'),'10');
+     await p.click('#rt-guardar-ciudad');
+     await p.waitForFunction(()=>!document.querySelector('#rt-guardar-ciudad').disabled,null,{timeout:90000});
+     console.log('Descarga',peticiones,await p.textContent('#rt-progreso'));
+     assert.match(await p.textContent('#rt-progreso'),/disponible sin conexión/);
+     await p.waitForTimeout(1200);
+     if(process.env.CAPTURA_RUTAS)await p.screenshot({path:process.env.CAPTURA_RUTAS+'ciudad.png'});
+     interrumpir=true;
+     await p.fill('#rt-ciudad','Bilbao');
+     await p.locator('#rt-resultados button').first().click();
+     await p.click('#rt-guardar-ciudad');
+     await p.waitForFunction(()=>document.querySelector('#rt-progreso').textContent.includes('No se completó'));
+     assert.equal(await p.locator('#rt-guardados button').count(),1);
+   }else{
+     await p.locator('#rt-archivo').setInputFiles(process.env.MAPA_PRUEBA);
+     await p.getByText('Mapa importado',{exact:true}).waitFor();
+   }
    await p.locator('#rt-importar').setInputFiles(process.env.RUTA_PRUEBA);
    await p.getByText('Ruta importada',{exact:true}).waitFor();
    if(process.env.ZONA_PRUEBA){
@@ -52,7 +86,16 @@ const server=http.createServer((req,res)=>{
    await ctx.setOffline(true);
    p=await ctx.newPage();p.setDefaultTimeout(12000);
    await p.goto(base+'/');
+   if(process.env.PROBAR_CIUDAD)await p.evaluate(()=>{
+     const crear=MapaRuta.crear;
+     MapaRuta.crear=(...args)=>{const v=crear(...args);window.mapaPrueba=v.map;return v};
+   });
    await p.getByText('Rutas y mapas',{exact:true}).click();
+   if(process.env.PROBAR_CIUDAD){
+     await p.waitForFunction(()=>window.mapaPrueba?.loaded()&&mapaPrueba.queryRenderedFeatures({layers:['ciudad-vias']}).length>0);
+     console.log('Calles sin conexión',await p.evaluate(()=>mapaPrueba.queryRenderedFeatures({layers:['ciudad-vias']}).length));
+     if(process.env.CAPTURA_RUTAS)await p.screenshot({path:process.env.CAPTURA_RUTAS+'sinred.png'});
+   }
    await p.locator('#rt-lista button').filter({hasText:'min'}).first().click();
    await p.waitForFunction(()=>document.querySelector('.rt-info')?.innerText.includes('km'));
    await p.waitForTimeout(1000);

@@ -75,6 +75,6 @@ export function createClient() {
   return {
     from: t => new Consulta(t),
     rpc: async (n, params) => { BD.rpc.push(n); const f = BD.funciones[n]; return f ? f(params) : { data: null, error: null }; },
-    auth: {}
+    auth: { getUser: async token => ({data:{user:{id:JSON.parse(Buffer.from(token.split('.')[1],'base64url')).sub}}}) }
   };
 }

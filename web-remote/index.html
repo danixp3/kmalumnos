@@ -227,10 +227,11 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
 
   /* ── INICIAR PRÁCTICA ── */
   .odo-wrap { position: relative; }
-  .odo { display: flex; align-items: center; gap: 12px; }
-  .odo-cajas { display: flex; gap: 6px; padding: 8px; background: #1E2027; border-radius: 14px; }
-  .odo-cajas span { width: 40px; height: 58px; border-radius: 8px; background: #2B2E36; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: 34px; font-weight: 600; }
-  .odo-cajas span.cero { color: #5A5E68; }
+  .odo { display: flex; align-items: center; gap: 10px; container-type: inline-size; }
+  .odo-cajas { display: flex; min-width: 0; gap: clamp(3px,1.4cqw,6px); padding: 8px; background: #1E2027; border-radius: 14px; }
+  .odo-cajas span { min-width: 0; width: 40px; height: 58px; border-radius: 8px; background: #2B2E36; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-size: clamp(20px,8.6cqw,34px); font-weight: 600; }
+  .odo-cajas span.cero { color: #9498A3; }
+  .odo-wrap:focus-within .odo-cajas { outline: 2px solid var(--amber); outline-offset: 2px; }
   .odo-km { font-family: var(--font-display); font-size: 28px; font-weight: 700; }
   .odo-input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 16px; }
   .msg { display: flex; gap: 8px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; font-size: 15px; margin-top: 12px; }
@@ -275,6 +276,10 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
   }
   .marcas-switch[aria-checked="true"] i { background: var(--amber); border-color: var(--amber); }
   .marcas-switch[aria-checked="true"] i::after { transform: translateX(14px); background: var(--sobre-ambar); }
+  .fila.marcas-switch { --marcas-sec:var(--muted); --marcas-pista:var(--soft); padding:12px 14px; gap:12px; color:var(--ink); font:inherit; white-space:normal; border-top:1px solid var(--soft); }
+  .fila.marcas-switch > div { flex:1; min-width:0; }
+  .fila.marcas-switch .fila-sub { font-weight:400; }
+  .hoja-tit h3, .hoja-scroll .fila-sub, .ahora-nom { overflow-wrap:anywhere; }
   .marcas-opciones { padding: 10px; border-top: 1px solid var(--marcas-borde); }
   .marcas-seccion:not(.con-historial) [data-marca-campo] { display: none; }
   .seg3 { display: flex; padding: 4px; background: var(--soft); border-radius: 14px; gap: 2px; }
@@ -359,6 +364,10 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
   .filtros-examenes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; margin-bottom: 14px; }
   .filtros-examenes > :last-child { grid-column: 1 / -1; }
   .filtros-examenes .etq { margin-top: 10px; }
+  @media(max-width:420px) {
+    .filtros-examenes { grid-template-columns: minmax(0,1fr); }
+    #v-examenes .seg3 button { min-width:0; font-size:15px; line-height:1.15; height:auto; min-height:44px; }
+  }
   .barra-fija { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(to top, var(--bg) 70%, transparent); z-index: 20; }
   .barra-fija > * { max-width: 528px; margin: 0 auto; }
   .barra-fija > .btn { display: flex; }   /* inline-flex no se centra con margin:auto (en tablet salía pegado a la izquierda) */
@@ -370,10 +379,11 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
   .curso-nav { display: flex; align-items: center; color: var(--sobre-oscura); }
   .curso-nav .cab-atras { min-width: 44px; height: 44px; color: inherit; }
   .curso-nav .curso-hoy { width: auto; gap: 5px; padding: 0 10px; font-size: 16px; font-weight: 600; }
-  .crono { font-family: var(--font-display); font-size: 116px; font-weight: 700; line-height: .95; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 10px; margin: 18px 0 8px; }
-  .crono small { font-size: 34px; color: #A3A6AE; font-weight: 600; }
+  .crono { font-family: var(--font-display); font-size: min(27vw,116px); font-weight: 700; line-height: .95; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 8px; margin: 18px 0 12px; flex-wrap:wrap; }
+  #v-curso .modo-conduccion { margin: 0 0 14px; color:var(--sobre-oscura); background:var(--curso-bg); border-color:#4A4E58; }
+  .crono small { font-size: min(7.5vw,34px); white-space:nowrap; color: #A3A6AE; font-weight: 600; }
   .crono.pasado { color: var(--amber); }
-  .crono.pausado, .crono.pausado small { color: #6B6E76; }
+  .crono.pausado, .crono.pausado small { color: #A3A6AE; }
   .curso-et.pausa { background: #2A2D35; color: #C9CBD1; }
   .pausa-lin { margin-top: 10px; font-size: 15px; color: #C9CBD1; display: flex; align-items: center; gap: 8px; }
   /* Solo se desplaza el contenido. La barra queda fuera de la vista animada en iOS. */
@@ -382,6 +392,12 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
   #v-curso:not(.on) + #barra-curso { display: none; }
   .acciones-curso { display: flex; gap: 10px; }
   .acciones-curso .btn-lg { flex: 1; }
+  @media(max-width:390px) {
+    #barra-curso .acciones-curso .btn { padding-inline:10px; gap:6px; font-size:17px; line-height:1.15; }
+    .curso-horas span { font-size:14px; }
+    .mini2 .mini { padding-inline:10px; }
+    .mini2 .mini .val { font-size:21px; }
+  }
   .acciones-curso :is(.btn-pausa, .btn-sec-osc) {
     flex: 0 0 auto; width: auto; padding: 0 18px; border: 1.5px solid #4A4E58; color: var(--sobre-oscura);
     background: var(--curso-bg);
@@ -717,6 +733,7 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
 <script src="rutas/zonas.js"></script>
 <script src="rutas/zonas-sync.js"></script>
 <script src="rutas/datos.js"></script>
+<script src="rutas/ciudades.js"></script>
 <script src="rutas/mapa.js"></script>
 <script src="rutas/interfaz.js"></script>
 <script src="rutas/conduccion.js"></script>
@@ -2094,7 +2111,7 @@ function menuPerfil() {
     ${S.perfil && S.perfil.id ? `<button class="fila" onclick="cerrarHoja();go('mifirma')"><span class="veh-ic">${ic('firma', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Mi firma</div><div class="fila-sub">Sale en tus clases de la ficha DGT</div></div>${S.miFirma === false ? '<span class="pill pill-warn">Falta</span>' : (S.miFirma ? '<span class="pill pill-ok">Guardada</span>' : '')}${ic('chev', 20)}</button>` : ''}
     <button class="fila" onclick="cerrarHoja();abrirListaExamenes()"><span class="veh-ic">${ic('bandera', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Exámenes</div><div class="fila-sub">Consulta, anota y edita exámenes</div></div>${ic('chev', 20)}</button>
     <button class="fila" onclick="menuCoches()"><span class="veh-ic">${ic('coche', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Coche de cada profesor</div><div class="fila-sub">${cocheHabitual() ? 'El tuyo: ' + esc(vehiculo(cocheHabitual()).nombre) : 'El que se propone al empezar una clase'}</div></div>${S.perfil && S.perfil.id && !cocheHabitual() ? '<span class="pill pill-warn">Elegir</span>' : ''}${ic('chev', 20)}</button>
-    ${RutaMovil.permitido() ? `<button class="fila marcas-switch" style="width:100%;white-space:normal;--marcas-sec:var(--muted);--marcas-pista:var(--soft)" role="switch" aria-label="Mostrar rutas y mapas" aria-checked="${RutaMovil.visible()}" onclick="RutaMovil.alternar()"><span class="veh-ic">${ic("bandera",22)}</span><div style="flex:1;text-align:left"><div class="fila-tit">Mostrar rutas y mapas</div><div class="fila-sub">Prueba en este dispositivo · GPS en circulación</div></div><i aria-hidden="true"></i></button>` : ""}
+    ${RutaMovil.permitido() ? `<button class="fila marcas-switch" role="switch" aria-label="Mostrar rutas y mapas" aria-checked="${RutaMovil.visible()}" onclick="RutaMovil.alternar()"><span class="veh-ic">${ic("bandera",22)}</span><div><div class="fila-tit">Mostrar rutas y mapas</div><div class="fila-sub">Mapas sin conexión y GPS en este dispositivo</div></div><i aria-hidden="true"></i></button>` : ""}
     <button class="fila" onclick="menuAvisos()"><span class="veh-ic">${ic('campana', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Avisos de la práctica</div><div class="fila-sub">${avisosActivos() ? 'Activados en este teléfono' : 'Cuando va a acabar, al acabar…'}</div></div>${avisosActivos() ? '<span class="pill pill-ok">Sí</span>' : ''}${ic('chev', 20)}</button>
     <button class="fila" onclick="menuTema()"><span class="veh-ic">${ic(TEMAS.find(x => x[0] === temaElegido())[3], 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Apariencia</div><div class="fila-sub">${TEMAS.find(x => x[0] === temaElegido())[1]}</div></div>${ic('chev', 20)}</button>
     <a class="fila" href="/legal/" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="veh-ic">${ic('legal', 22)}</span><div style="flex:1;min-width:0"><div class="fila-tit">Legal y privacidad</div><div class="fila-sub">Aviso legal, privacidad, cookies y condiciones</div></div>${ic('chev', 20)}</a>
@@ -2983,7 +3000,7 @@ function renderCurso() {
     ${F.cancelada ? `<button class="msg msg-err" style="width:100%;text-align:left;margin:10px 0 0" onclick="hojaClaseCancelada()">${ic('aviso', 20)}<span><b>Otro teléfono canceló esta clase.</b> Toca para guardarla igualmente o descartarla.</span></button>` : ''}
     <div class="ahora-quien" style="margin-top:6px"><span class="ini" style="background:#2A2D35;color:#F3F2EE;width:54px;height:54px">${esc(iniciales(F.alumno_nombre))}</span><div><div class="ahora-nom">${esc(F.alumno_nombre)}</div><div class="ahora-sub">${esc(claseTxt(F))}${F.zonas && F.zonas.length ? ' · ' + esc(zonasTxt(F.zonas)) : ''}</div></div></div>
     <div class="crono ${enPausa ? 'pausado' : ''}" id="crono" data-onda><span id="crono-t">00:00</span><small>/ ${tiempoTxt(dur * 60)}</small></div>
-    ${RutaMovil.visible()&&F.gpsId?'<button class="btn btn-sec" onclick="RutaMovil.abrir(S.flujo)">Modo conducción</button>':''}
+    ${RutaMovil.visible()&&F.gpsId?'<button class="btn btn-sec modo-conduccion" onclick="RutaMovil.abrir(S.flujo)">Modo conducción</button>':''}
     <div class="barra-tiempo"><i id="barra-t" style="width:0%"></i></div>
     <div class="curso-horas"><span>Empezó a las <b>${esc(F.hora_inicio)}</b></span><span>Termina a las <b id="fin-previsto">${esc(horaFinPrevista(F))}</b></span></div>
     ${enPausa ? `<div class="pausa-lin">${ic('pausa', 16)} En pausa desde las ${esc(hhmm(new Date(F.pausada_ms)))}: el tiempo no corre</div>` : (F.pausa_ms ? `<div class="pausa-lin">${ic('reloj', 16)} ${Math.round(F.pausa_ms / 60000)} min en pausa: la hora de fin se ha corrido</div>` : '')}

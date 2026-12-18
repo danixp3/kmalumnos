@@ -43,6 +43,7 @@ const MapaRuta = (() => {
   }
   const cubierto=(p,areas)=>areas.some(({b})=>p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]);
   function crear(contenedor,db,avisar) {
+    const movil=!window.api?.cuentaRutas&&typeof MapasCiudad!=='undefined';
     const protocolo='aula'+Math.random().toString(36).slice(2);
     let transparente;
     async function fondo(){
@@ -51,28 +52,42 @@ const MapaRuta = (() => {
       return png.arrayBuffer();
     }
     maplibregl.addProtocol(protocolo,async ({url})=>{
-      const k=url.split('://')[1].replace('.png','');
+      const k=url.split('://')[1].split('?')[0].replace('.png','');
       const copia=await db.leer('mapas',k);
+      if(k.startsWith('omt/'))return {data:copia||new ArrayBuffer(0)};
       if(copia)return {data:copia};
-      try{return {data:await (await pedir('/tiles/'+k+'.png')).arrayBuffer()}}
-      catch{
-        avisar();
-        // Tile transparente fuera de cobertura para mantener visible la ruta.
-        transparente??=fondo();
-        return {data:(await transparente).slice(0)};
+      if(!movil){
+        try{return {data:await (await pedir('/tiles/'+k+'.png')).arrayBuffer()}}
+        catch{avisar()}
       }
+      // En el móvil la cartografía se lee exclusivamente del dispositivo.
+      transparente??=fondo();
+      return {data:(await transparente).slice(0)};
     });
     const estilo=getComputedStyle(contenedor);
     const colorMapa=nombre=>estilo.getPropertyValue(nombre).trim();
     const map=new maplibregl.Map({container:contenedor,center:[-7.863,42.336],zoom:13,minZoom:8,maxZoom:19,
-      style:{version:8,sources:{calles:{type:'raster',tileSize:256,maxzoom:16,tiles:[protocolo+'://{z}/{x}/{y}.png'],attribution:'© OpenStreetMap contributors'}},
-      layers:[{id:'base',type:'background',paint:{'background-color':colorMapa('--bg')}},{id:'mapa',type:'raster',source:'calles',paint:{'raster-fade-duration':0}}]}});
+      attributionControl:false,
+      style:{version:8,sources:{...(movil?{ciudad:MapasCiudad.estilo(protocolo)}:{}),calles:{type:'raster',tileSize:256,maxzoom:16,tiles:[protocolo+'://{z}/{x}/{y}.png']}},
+      layers:[{id:'base',type:'background',paint:{'background-color':colorMapa('--bg')}},...(movil?MapasCiudad.capas(false):[]),{id:'mapa',type:'raster',source:'calles',paint:{'raster-fade-duration':0}}]}});
+    const creditos=document.createElement('div');creditos.className='rt-creditos';
+    creditos.innerHTML='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>'+
+      (movil?' · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a>':'');
+    contenedor.parentElement.append(creditos);
+    map.once('remove',()=>creditos.remove());
+    function recargarCiudad(){
+      const fuente=map.getSource('ciudad');
+      if(fuente)fuente.setTiles(MapasCiudad.estilo(protocolo).tiles.map(url=>url+'?v='+Date.now()));
+    }
     // Cambiar la cartografía sin transformar los colores de trazados ni controles.
     const colores=new Map();
     function tema(){
       if(!map.getLayer('mapa'))return;
       const oscuro=contenedor.matches(':is(body[data-theme="oscuro"],body[data-theme="negro"],:root[data-tema="oscuro"],:root[data-tema="negro"],body.oscuro) *');
       map.setPaintProperty('base','background-color',colorMapa('--bg'));
+      if(movil)for(const capa of MapasCiudad.capas(oscuro)){
+        for(const [clave,valor] of Object.entries(capa.paint))if(clave.endsWith('color'))map.setPaintProperty(capa.id,clave,valor);
+      }
       map.setPaintProperty('mapa','raster-brightness-min',oscuro ? .96 : 0);
       map.setPaintProperty('mapa','raster-brightness-max',oscuro ? .08 : 1);
       map.setPaintProperty('mapa','raster-hue-rotate',oscuro?180:0);
@@ -82,7 +97,12 @@ const MapaRuta = (() => {
     for(const nodo of [document.documentElement,document.body])temas.observe(nodo,{attributes:true,attributeFilter:['data-theme','data-tema','class']});
     map.once('style.load',tema);
     map.once('remove',()=>temas.disconnect());
-    const observador=new ResizeObserver(()=>map.resize());
+    let encuadre;
+    map.on('movestart',e=>{if(e.originalEvent)encuadre=null});
+    const observador=new ResizeObserver(()=>{
+      map.resize();
+      if(encuadre&&!contenedor.closest('.rt-conduccion'))encuadrar(encuadre);
+    });
     observador.observe(contenedor);
     map.once('remove',()=>observador.disconnect());
     map.on('error',e=>{
@@ -102,6 +122,7 @@ const MapaRuta = (() => {
     }
     function encuadrar(coords){
       if(!coords.length)return;
+      if(movil)encuadre=coords;
       const limites=new maplibregl.LngLatBounds();
       coords.forEach(c=>limites.extend(c.slice(0,2)));
       const margen=Math.max(0,Math.min(48,contenedor.clientHeight/5,contenedor.clientWidth/5));
@@ -116,7 +137,7 @@ const MapaRuta = (() => {
       if(mover)m.on('dragend',()=>mover(m.getLngLat().toArray()));
       return m;
     }
-    return {map,lineas,encuadrar,marca,tema};
+    return {map,lineas,encuadrar,marca,tema,recargarCiudad,soltarEncuadre:()=>{encuadre=null}};
   }
   async function calles(tramos){
     const nombres=new Set();
@@ -129,5 +150,5 @@ const MapaRuta = (() => {
     }
     return [...nombres];
   }
-  return {crear,calcular,descargar,cubierto,claves,calles};
+  return {crear,calcular,descargar,cubierto,claves,calles,xyz};
 })();

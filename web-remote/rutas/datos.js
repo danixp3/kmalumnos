@@ -39,13 +39,17 @@ const DatosRuta = (() => {
         }
       });
     };
-    const guardarMapa=(pares,areas)=>abrir(cuenta).then(base=>new Promise((ok,fallo)=>{
+    const guardarMapa=(pares,area)=>abrir(cuenta).then(base=>new Promise((ok,fallo)=>{
       const tx=base.transaction(['mapas','meta'],'readwrite');
       tx.oncomplete=()=>ok();tx.onabort=()=>fallo(tx.error);
       try{
         const tabla=tx.objectStore('mapas');
         for(const [k,data] of pares)tabla.put(data,k);
-        tx.objectStore('meta').put(areas,'areas');
+        const meta=tx.objectStore('meta'),consulta=meta.get('areas');
+        consulta.onsuccess=()=>{
+          const otras=(consulta.result||[]).filter(a=>!!a.vector!==!!area.vector||!a.b.every((x,i)=>x===area.b[i]));
+          meta.put([...otras,area],'areas');
+        };
       }catch(e){tx.abort();fallo(e)}
     }));
     const poner=(tabla,id,v)=>op(tabla,t=>t.put(v,id));

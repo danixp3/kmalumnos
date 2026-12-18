@@ -22,6 +22,7 @@ import enlaceFirma from '../lib/movil/enlace-firma.js';
 import firmaAlumno from '../lib/movil/firma-alumno.js';
 import asignarAlumno from '../lib/movil/asignar-alumno.js';
 import examenes from '../lib/movil/examenes.js';
+import mapa from '../lib/movil/mapa.js';
 
 const OPS = {
   'hoy': hoy,
@@ -44,6 +45,7 @@ const OPS = {
   'enlace-firma': enlaceFirma,
   'asignar-alumno': asignarAlumno,
   'examenes': examenes,
+  'mapa': mapa,
   // Sin sesión: la página del alumno (firmar.html); la protege el código del enlace
   'firma-alumno': firmaAlumno
 };

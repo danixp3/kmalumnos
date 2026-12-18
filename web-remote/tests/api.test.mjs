@@ -1598,3 +1598,35 @@ test('examenes: se puede editar un examen antiguo y se rechaza moverlo a una fec
   assert.equal(repetido.status, 409);
   assert.deepEqual(BD.tablas.presentaciones.map(x => [x.id, x.fecha, x.profesor_id]), [[1, '2001-11-16', 1], [2, hoy(), null]]);
 });
+
+test('mapa: solo con sesión y hasta cuatro teselas válidas de OpenFreeMap', async t=>{
+  const {default:handler}=await import('../api/movil.js');
+  const peticiones=[];
+  t.mock.method(globalThis,'fetch',async(url,opciones)=>{
+    peticiones.push(url);
+    assert.match(opciones.headers['User-Agent'],/AulaMovil/);
+    assert.equal(opciones.headers.Authorization,undefined);
+    if(url.endsWith('/latest'))return Response.json({tiles:['https://tiles.openfreemap.org/planet/20261214_190122_pt/{z}/{x}/{y}.pbf']});
+    return new Response(new Uint8Array([26,3,10,1,65]),{headers:{'Content-Type':'application/vnd.mapbox-vector-tile'}});
+  });
+  const peticion=async(body,token=TOKEN)=>{
+    const res={setHeader(k,v){this[k]=v},status(n){this.estado=n;return this},json(o){this.datos=o},end(o){this.datos=o}};
+    await handler({method:'POST',headers:{authorization:token?'Bearer '+token:''},query:{op:'mapa'},body},res);
+    return res;
+  };
+  const claves=['14/7834/6061','9/244/189'];
+  assert.equal((await peticion({claves},'')).estado,401);
+  for(const body of [{claves:[]},{claves:['8/256/0']},{claves:['14/1/1/..']},{claves:['15/1/1']},{claves,edicion:'../../mal'},{claves:Array(5).fill('8/1/1')}]){
+    assert.equal((await peticion(body)).estado,400);
+  }
+  assert.equal(peticiones.length,0);
+  const r=await peticion({claves});
+  assert.equal(r.estado,200);
+  assert.equal(r['X-Edicion'],'20261214_190122_pt');
+  assert.equal(r.datos.length,18);
+  assert.equal(r.datos.readUInt32LE(4),5);
+  assert.equal(peticiones.length,3);
+  assert.ok(peticiones.every(url=>url.startsWith('https://tiles.openfreemap.org/planet/')));
+  globalThis.fetch.mock.mockImplementation(async()=>new Response(new Uint8Array([26,9,10]),{headers:{'Content-Type':'application/vnd.mapbox-vector-tile'}}));
+  assert.equal((await peticion({claves,edicion:r['X-Edicion']})).estado,503);
+});

@@ -341,6 +341,7 @@ const PilotoMovil=(()=>{
         b.onclick=()=>{
           for(const otro of botones.values())otro.setAttribute('aria-pressed',String(otro===b));
           mostrar(r.datos);
+          v.elegirZonaMapa?.(r.datos);
           const sel=document.getElementById('rt-asignada');
           elegir.hidden=!inicio||!sel||!Array.from(sel.options).some(o=>o.value===r.id);
           elegir.onclick=()=>{

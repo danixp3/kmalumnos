@@ -7,13 +7,14 @@
 //    en la tablet, con su propia lógica (offline.js), la última lectura y lo pendiente de enviar.
 //  - Avisos de la práctica (Web Push): los manda el servidor a su hora y aquí
 //    se muestran aunque la app esté cerrada; al tocarlos se abre la app.
-const VERSION = 'aulamovil-v9';
+const VERSION = 'aulamovil-v10';
 const ESPERA_PAGINA_MS = 3000;
 // Todo lo que la app necesita para abrirse sin cobertura (dentro del coche no hay datos)
 const FUENTES = ['barlow-400', 'barlow-500', 'barlow-600', 'barlow-700', 'barlow-condensed-600', 'barlow-condensed-700', 'ibm-plex-mono-500', 'ibm-plex-mono-600']
   .flatMap(f => [`/fonts/${f}-latin.woff2`, `/fonts/${f}-latin-ext.woff2`]);
 const BASICOS = ['/', '/offline.js', ...['maplibre-gl.js','maplibre-gl.css','motor.js','zonas.js','zonas-sync.js','zonas-movil.js','config.js','mapa.js','datos.js','interfaz.js','conduccion.js','movil.js','rutas.css'].map(f=>'/rutas/'+f), '/manifest.webmanifest', '/logo.png', '/icons/icon-192.png', '/icons/maskable-192.png', '/icons/apple-touch-icon.png', ...FUENTES];
 
+BASICOS.push('/rutas/ciudades.js');
 self.addEventListener('install', e => {
   // Uno a uno: si algún archivo falla, el resto se guarda igualmente
   e.waitUntil(caches.open(VERSION).then(c => Promise.all(BASICOS.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

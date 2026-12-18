@@ -207,10 +207,15 @@ describe('datos dañados y restaurar', () => {
     db.addAlumno('Ana', 'B', null);
     const copia = db.crearBackup();
     db.addAlumno('Bea', 'B', null);
-    const antes = fs.readdirSync(path.join(userDataDir, 'backups')).length;
+    const dir = path.join(userDataDir, 'backups');
+    const antes = new Set(fs.readdirSync(dir));
+    const contenido = fs.readFileSync(path.join(userDataDir, 'data.json'), 'utf8');
     expect(db.restaurarBackup(copia.file).ok).toBe(true);
     expect(db.getAlumnos().map(a => a.nombre)).toEqual(['Ana']);
-    expect(fs.readdirSync(path.join(userDataDir, 'backups')).length).toBeGreaterThan(antes);
+    // Al llegar al límite de conservación una copia nueva sustituye a la más antigua.
+    const nuevas = fs.readdirSync(dir).filter(f => !antes.has(f));
+    expect(nuevas).toHaveLength(1);
+    expect(fs.readFileSync(path.join(dir, nuevas[0]), 'utf8')).toBe(contenido);
   });
 });
 
