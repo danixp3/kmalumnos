@@ -113,7 +113,7 @@ _Última actualización: 2026-12-18 (web móvil publicada, escritorio publicado 
 
 - **Web móvil (2026-12-16, publicada):** «Pausar» con fondo desenfocado, barra de práctica al pie al recorrer las zonas y menú Perfil con desplazamiento propio. Pendiente prueba en iPhone físico.
 
-- **Rutas (2026-12-18, web piloto publicada, caché v10):** Perfil → Mostrar rutas y mapas → Hoy → Rutas y mapas → Mapas sin conexión. Descarga en el móvil por ciudad, ubicación o recorrido sin encender el PC. GPS en primer plano. Itinerarios por archivo, cálculo en el PC. Pendiente prueba física. APK aplazado, migración general `2026-12-15_rutas.sql` NO aplicada.
+- **Rutas (2026-12-18, web piloto publicada, caché v11):** Perfil → Mostrar rutas y mapas → Hoy → Rutas y mapas → Mapas sin conexión. Descarga por ciudad, ubicación o recorrido sin PC. Ourense en un toque y `/mapas/Ourense.aulamapa` para versiones antiguas. GPS en primer plano. Itinerarios por archivo, cálculo en el PC. Pendiente prueba física. APK aplazado, migración general `2026-12-15_rutas.sql` NO aplicada.
 - **Interfaz (2026-12-18, Windows v1.40.1 y web publicados):** Rutas, Zonas GPS, Ajustes, kilometraje, cronómetro, Perfil y Exámenes. Actualización automática verificada. Pruebas y detalles en HISTORIAL.md y RUTAS.md.
 
 - **Zonas y maniobras (2026-12-02, web publicada):** sus apartados empiezan plegados en la práctica. Cada uno tiene un interruptor «Ver historial» para mostrar las marcas de días anteriores del alumno, también con copia sin cobertura. Incluye las siete opciones y las 18 zonas de Ourense del 01-12.
