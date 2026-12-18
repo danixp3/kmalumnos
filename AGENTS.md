@@ -107,13 +107,13 @@ HISTORIAL.md  → historial de tareas cerradas (leer solo si hace falta contexto
 - Fechas como strings `YYYY-MM-DD` sin zona horaria; Supabase/Vercel funcionan en UTC.
 
 ## Estado actual (solo el estado vivo — al cerrar tareas, resumir aquí y archivar el detalle en HISTORIAL.md)
-_Última actualización: 2026-12-17 (web móvil publicada, escritorio publicado v1.39.3). Consultar también HISTORIAL.md y los últimos commits._
+_Última actualización: 2026-12-18 (web móvil publicada, escritorio publicado v1.40.0). Consultar también HISTORIAL.md y los últimos commits._
 
-- **Zonas GPS (2026-12-17, Supabase y web publicados, escritorio local):** `scripts/abrir-zonas.cmd` → Alumnos → Rutas → Zonas GPS o Progreso. Mano alzada, calles automáticas y sincronización sin archivos. `2026-12-17_zonas_gps.sql` aplicada solo para diseños y cobertura por alumno al terminar la práctica. Ver RUTAS.md.
+- **Zonas GPS (2026-12-18, v1.40.0 publicada con autoactualización verificada, Supabase y web activos):** Alumnos → Rutas → Zonas GPS o Progreso. Mano alzada, calles automáticas y sincronización sin archivos. `2026-12-17_zonas_gps.sql` aplicada solo para diseños y cobertura por alumno al terminar la práctica. Ver RUTAS.md.
 
 - **Web móvil (2026-12-16, publicada):** «Pausar» con fondo desenfocado, barra de práctica al pie al recorrer las zonas y menú Perfil con desplazamiento propio. Pendiente prueba en iPhone físico.
 
-- **Rutas (2026-12-17, web piloto publicada):** Perfil → Mostrar rutas y mapas, solo perfil piloto, desactivado por dispositivo. GPS en primer plano, recuperación sin red. Servidor en D:\AulaMovilMapas. Itinerarios por archivo. Pendientes prueba física y publicación de escritorio. APK aplazado, migración general `2026-12-15_rutas.sql` NO aplicada.
+- **Rutas (2026-12-17, web piloto publicada):** Perfil → Mostrar rutas y mapas, solo perfil piloto, desactivado por dispositivo. GPS en primer plano, recuperación sin red. Servidor en D:\AulaMovilMapas. Itinerarios por archivo. Escritorio publicado en v1.40.0. Pendiente prueba física. APK aplazado, migración general `2026-12-15_rutas.sql` NO aplicada.
 
 - **Zonas y maniobras (2026-12-02, web publicada):** sus apartados empiezan plegados en la práctica. Cada uno tiene un interruptor «Ver historial» para mostrar las marcas de días anteriores del alumno, también con copia sin cobertura. Incluye las siete opciones y las 18 zonas de Ourense del 01-12.
 

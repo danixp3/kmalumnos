@@ -1,4 +1,4 @@
-# Rutas de AulaMovil · piloto web publicado · escritorio en desarrollo
+# Rutas de AulaMovil · piloto web publicado · escritorio v1.40.0 publicado
 
 La primera entrega es para una autoescuela. La configuración, los puntos didácticos y los datos de alumnos se aíslan por cuenta local y por empresa en la nube. El despliegue comercial queda para otra fase. No utilizar con alumnos reales hasta completar la validación del piloto.
 
@@ -15,7 +15,7 @@ Solo el perfil de prueba ve **Perfil → Mostrar rutas y mapas**. Activarlo en c
 
 ## Zonas GPS · piloto conectado del 17 de diciembre
 
-1. Cierra la aplicación instalada y abre [el piloto local](scripts/abrir-zonas.cmd) en este PC. Arranca los mapas y utiliza los datos habituales. En **Alumnos → Rutas → Zonas GPS**, da nombre a la zona. Usa **Mano alzada** para rodearla arrastrando el ratón o **Por puntos** para marcar al menos tres esquinas. Ajusta los puntos y pulsa **Detectar calles**. El azul señala los tramos seleccionados. Revisa los accesos antes de utilizar la zona.
+1. Abre AulaMovil actualizado en el PC con la cartografía instalada. Tras reiniciar Windows, abre **Iniciar mapas.cmd** en D:\AulaMovilMapas. En **Alumnos → Rutas → Zonas GPS**, da nombre a la zona. Usa **Mano alzada** para rodearla arrastrando el ratón o **Por puntos** para marcar al menos tres esquinas. Ajusta los puntos y pulsa **Detectar calles**. El azul señala los tramos seleccionados. Revisa los accesos antes de utilizar la zona.
 2. Pulsa una calle para incluir o quitar el tramo entre cruces. **Añadir terreno** suma otra superficie, aunque esté separada. Puedes deshacer, editar los contornos y quitar terrenos. Las superficies que coincidan se cuentan una vez. **Revisar calles** acerca el mapa a cada vía.
 3. Pulsa **Guardar zona**. El escritorio comparte las calles y un plano sencillo del entorno con la cuenta de la autoescuela. **Exportar copia** queda como opción. El móvil comprueba las novedades al abrir el piloto, al recuperar conexión y cada minuto con la web visible. La primera descarga requiere conexión. El profesor del piloto debe activar **Perfil → Mostrar rutas y mapas** en ese dispositivo.
 4. En **Iniciar**, selecciona el alumno, circulación y la zona en **Recorrido o zona GPS**. Activa el registro GPS y abre **Modo conducción**. Las líneas grises discontinuas están pendientes. El verde continuo indica lo recorrido. **Ver zona** encuadra el conjunto y **Ver pendientes** permite localizar los tramos por nombre. **Centrar** vuelve al seguimiento. La revisión al terminar recalcula el avance si se descarta un tramo.
