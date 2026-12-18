@@ -1,16 +1,18 @@
-# Rutas de AulaMovil · piloto web publicado · escritorio v1.40.1
+# Rutas de AulaMovil · web v13 · escritorio v1.41.0
 
 La primera entrega es para una autoescuela. La configuración, los puntos didácticos y los datos de alumnos se aíslan por cuenta local y por empresa en la nube. El despliegue comercial queda para otra fase. No utilizar con alumnos reales hasta completar la validación del piloto.
 
-## Cortes de GPS · versión local v13
+## Cortes de GPS · web publicada v13
 
 Al minimizar AulaMovil, el teléfono puede suspender el GPS. Cuando recupera la señal y puede determinar el sentido de marcha, **En ruta** dibuja las uniones estimadas automáticamente. **Revisar recorrido** y **Prácticas en este dispositivo** vuelven a calcularlas al abrirse. Verde continuo para las posiciones GPS y ámbar discontinuo para la parte estimada. Los botones **Ver** solo acercan el mapa a cada corte. La distancia y la duración junto al botón describen el hueco y quedan fuera de la evaluación, las visitas, los tiempos GPS y los kilómetros registrados.
+
+Para revisar un recorrido anterior, abre **Hoy → Rutas y mapas → Prácticas en este dispositivo** en el mismo navegador o icono y con el mismo perfil que usaste al grabar. Elige la fecha y el alumno. No borres los datos de la web.
 
 Se examinan exclusivamente el final de un tramo y el principio del siguiente de la misma sesión, en el orden original. Una pausa voluntaria, un tramo eliminado, un intervalo de más de tres minutos, un cambio de sentido incompatible o un trayecto dudoso dejan el hueco abierto. Se conserva la hora, la precisión y la dirección de los extremos antes de simplificar. En registros anteriores se conserva el orden, pero faltan las horas de los extremos. Solo se estiman huecos cortos y alineados (hasta 120 m con red viaria o itinerario). Una estimación nunca certifica por qué calle se circuló.
 
 La red auxiliar de Xinzo de Limia y Ourense (1,2 MB, datos © OpenStreetMap vía Geofabrik, ODbL) se guarda al abrir el piloto con internet. El cálculo usa calles, sentidos y restricciones de giro simples. En otras localidades puede utilizar un itinerario importado inequívoco o salvar huecos cortos alineados de hasta 45 m (25 m en registros antiguos). No se envían posiciones al motor de carreteras del PC ni a servicios de rutas. Para regenerar usar `python mapas/red-cortes.py zona.osm.pbf web-remote/rutas/red-ourense.bin` con osmium y shapely. Actualizar la huella y URL de `cortes.js` junto a la caché. Probar con `CORTES_PRUEBA=1` y `node scripts/rutas-sin-red.cjs` en la copia local.
 
-## Trayecto entre localidades · versión local pendiente de revisión
+## Trayecto entre localidades · web v13 y Windows v1.41.0
 
 1. En **Hoy → Rutas y mapas → Mapas sin conexión**, pulsa **Descargar trayecto · 2,8 MB**. Guarda Xinzo de Limia, Ourense, la A-52, la N-525 y sus alrededores con un toque. Puedes comprobarlo al volver a abrir la aplicación sin internet en el mismo navegador. El botón **Solo Ourense** conserva el mapa anterior.
 2. En **Iniciar**, comprueba el **Trayecto habitual** y deja activado el GPS. Puedes hacer solo la ida, empezar en la ciudad, quedarte en una localidad o volver. Mantén AulaMovil en primer plano y la pantalla encendida. La práctica sigue siendo una sola. **Sin desglose por trayecto** conserva la práctica normal.
@@ -20,14 +22,14 @@ La red auxiliar de Xinzo de Limia y Ourense (1,2 MB, datos © OpenStreetMap vía
 
 El paquete voluntario `web-remote/mapas/xinzo-ourense.bin` contiene cartografía de © [OpenStreetMap y colaboradores](https://www.openstreetmap.org/copyright) vía Geofabrik, bajo ODbL. Se genera con `python mapas/trayecto.py zona.osm.pbf web-remote/mapas/xinzo-ourense.bin`. Al regenerarlo, revisar SHA-256 en `trayectos.js`, tamaño y URL versionada en `ciudades.js`. Se guarda en IndexedDB bajo `eje/` y `red/`. La precarga v13 incluye el código de trayectos y cortes. El mapa se descarga a petición del usuario. Los radios de referencia de Xinzo y Ourense son 1,8 y 3,9 km. Los enlaces se estiman por continuidad entre ramal y calzada, sin unir tramos separados. El ensayo local con `TRAYECTO_PRUEBA=1` y `node scripts/rutas-sin-red.cjs` usa el motor de Windows en el puerto 8989 para simular los dos sentidos.
 
-## Guardar el mapa en el móvil o la tablet · web publicada v11
+## Guardar el mapa en el móvil o la tablet · web publicada v13
 
 1. En el perfil piloto activa **Perfil → Mostrar rutas y mapas**. Con internet, entra en **Hoy → Rutas y mapas → Mapas sin conexión**. Puedes hacerlo con el PC apagado.
-2. Para el casco urbano de Ourense, pulsa **Descargar Ourense · 11 MB** y espera a **Mapa listo**. Para otros mapas, escribe la ciudad y toca el resultado o pulsa **Mi ubicación**. Escoge 4, 10 o 20 km de lado según lo que quieras cubrir. Si ya tienes un recorrido o una zona GPS, selecciónalo y usa **Descargar mapa de…** cuando falte cobertura cartográfica. Esa opción incluye 750 m de margen.
+2. Para el casco urbano de Ourense, pulsa **Solo Ourense · 11 MB** y espera a **Mapa listo**. Para otros mapas, escribe la ciudad y toca el resultado o pulsa **Mi ubicación**. Escoge 4, 10 o 20 km de lado según lo que quieras cubrir. Si ya tienes un recorrido o una zona GPS, selecciónalo y usa **Descargar mapa de…** cuando falte cobertura cartográfica. El margen habitual es de 750 m. En rutas largas se amplía a aproximadamente 1 km y se cubren los extremos.
 3. Pulsa **Descargar** y espera a **Mapa listo**. Si falta espacio, hay demasiadas calles o se corta la red, prueba con un área menor o vuelve a intentarlo. Una descarga fallida conserva la copia anterior. **Ver** centra el mapa guardado.
 4. Abre otra vez la web en el mismo navegador y con la misma cuenta. Puedes consultar las calles y usar el GPS sin red. Los mapas se guardan por dispositivo y pueden perderse si borras los datos del navegador. La sincronización se reanuda con internet. Para crear o recalcular itinerarios sigue haciendo falta el motor del ordenador.
 
-Si el móvil solo muestra **Importar mapa**, descarga [Ourense.aulamapa](https://aulamovil.vercel.app/mapas/Ourense.aulamapa) y elígelo en Archivos → Descargas desde ese botón. El archivo incluye 429 imágenes del plano local (datos © [OpenStreetMap y colaboradores](https://www.openstreetmap.org/copyright) vía Geofabrik). No borres los datos de la web. Para abrir el buscador actualizado usa [AulaMovil](https://aulamovil.vercel.app/?mapas=11) en el mismo navegador.
+Si el móvil solo muestra **Importar mapa**, descarga [Ourense.aulamapa](https://aulamovil.vercel.app/mapas/Ourense.aulamapa) y elígelo en Archivos → Descargas desde ese botón. El archivo incluye 429 imágenes del plano local (datos © [OpenStreetMap y colaboradores](https://www.openstreetmap.org/copyright) vía Geofabrik). No borres los datos de la web. Para abrir el buscador actualizado usa [AulaMovil](https://aulamovil.vercel.app/?mapas=13) en el mismo navegador.
 
 El índice local de ciudades se carga al buscar por primera vez. Procede de [GeoNames cities5000](https://download.geonames.org/export/dump/) bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), ordenado por población y reducido a nombre, país y coordenadas redondeadas. Si falta una localidad usa **Mi ubicación**. Cartografía de [OpenFreeMap](https://openfreemap.org/), [OpenMapTiles](https://openmaptiles.org/) y [OpenStreetMap](https://www.openstreetmap.org/copyright). La descarga manual pasa por la web, que verifica la sesión y solo pide al proveedor los identificadores de los sectores. No envía nombres, recorridos ni posiciones GPS individuales al proveedor. Los [límites de descarga](https://openfreemap.org/tos/) se aplican por área. AulaMovil limita la descarga a 450 teselas, en tandas de cuatro, con margen por debajo de 50 MB.
 

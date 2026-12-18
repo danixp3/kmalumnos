@@ -107,17 +107,17 @@ HISTORIAL.md  → historial de tareas cerradas (leer solo si hace falta contexto
 - Fechas como strings `YYYY-MM-DD` sin zona horaria; Supabase/Vercel funcionan en UTC.
 
 ## Estado actual (solo el estado vivo — al cerrar tareas, resumir aquí y archivar el detalle en HISTORIAL.md)
-_Última actualización: 2026-12-18 (trayectos en revisión local, web pública v11 y Windows v1.40.1). Consultar también HISTORIAL.md y los últimos commits._
+_Última actualización: 2026-12-18 (web v13 y Windows v1.41.0 publicados). Consultar también HISTORIAL.md y los últimos commits._
 
-- **Trayectos (2026-12-18, solo local, sin publicar por petición del propietario).** Mapa Xinzo de Limia ↔ Ourense con A-52 y N-525, otras localidades por paradas, seguimiento y resumen local por alumno. Windows incorpora el trayecto y la inversión del sentido. Caché local v13. Falta prueba física. Ver RUTAS.md.
+- **Trayectos (2026-12-18, web v13 y Windows v1.41.0).** Mapa Xinzo de Limia ↔ Ourense con A-52 y N-525, otras localidades por paradas, seguimiento y resumen local por alumno. Windows incorpora el trayecto y la inversión del sentido. Actualización automática verificada. Falta prueba en iPhone. Ver RUTAS.md.
 
-- **Cortes GPS (2026-12-18, solo local).** Al volver a la web y al revisar el historial, unión estimada en ámbar discontinuo entre tramos consecutivos, sin alterar GPS, kilómetros ni cobertura. Red de calles sin conexión en Xinzo y Ourense. En recorridos antiguos la estimación es más limitada.
+- **Cortes GPS (2026-12-18, web v13 publicada).** Al volver a la web y al revisar el historial, unión estimada en ámbar discontinuo entre tramos consecutivos, sin alterar GPS, kilómetros ni cobertura. Red de calles sin conexión en Xinzo y Ourense. En recorridos antiguos la estimación es más limitada.
 
 - **Zonas GPS (2026-12-18, v1.40.0 publicada con autoactualización verificada, Supabase y web activos):** Alumnos → Rutas → Zonas GPS o Progreso. Mano alzada, calles automáticas y sincronización sin archivos. `2026-12-17_zonas_gps.sql` aplicada solo para diseños y cobertura por alumno al terminar la práctica. Ver RUTAS.md.
 
 - **Web móvil (2026-12-16, publicada):** «Pausar» con fondo desenfocado, barra de práctica al pie al recorrer las zonas y menú Perfil con desplazamiento propio. Pendiente prueba en iPhone físico.
 
-- **Rutas (2026-12-18, web piloto publicada, caché v11):** Perfil → Mostrar rutas y mapas → Hoy → Rutas y mapas → Mapas sin conexión. Descarga por ciudad, ubicación o recorrido sin PC. Ourense en un toque y `/mapas/Ourense.aulamapa` para versiones antiguas. GPS en primer plano. Itinerarios por archivo, cálculo en el PC. Pendiente prueba física. APK aplazado, migración general `2026-12-15_rutas.sql` NO aplicada.
+- **Rutas (2026-12-18, web piloto publicada, caché v13):** Perfil → Mostrar rutas y mapas → Hoy → Rutas y mapas → Mapas sin conexión. Descarga por ciudad, ubicación o recorrido sin PC. Ourense en un toque y `/mapas/Ourense.aulamapa` para versiones antiguas. GPS en primer plano. Itinerarios por archivo, cálculo en el PC. Pendiente prueba física. APK aplazado, migración general `2026-12-15_rutas.sql` NO aplicada.
 - **Interfaz (2026-12-18, Windows v1.40.1 y web publicados):** Rutas, Zonas GPS, Ajustes, kilometraje, cronómetro, Perfil y Exámenes. Actualización automática verificada. Pruebas y detalles en HISTORIAL.md y RUTAS.md.
 
 - **Zonas y maniobras (2026-12-02, web publicada):** sus apartados empiezan plegados en la práctica. Cada uno tiene un interruptor «Ver historial» para mostrar las marcas de días anteriores del alumno, también con copia sin cobertura. Incluye las siete opciones y las 18 zonas de Ourense del 01-12.

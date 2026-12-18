@@ -66,7 +66,7 @@ Localizar siempre por **anclas** (cadenas literales) con Grep + Read parcial; lo
 
 Cambiar "el color de la app" = tocar tokens en `styles.css` (3 bloques de tema) **y** `:root` de `web-remote/index.html` (+ las 3 páginas auxiliares). Logo compartido: volante + birrete + móvil (`icon.png`, `web-remote/logo.png`, generados con `img/generar-iconos.js`).
 
-## Rutas (piloto local)
+## Rutas (piloto publicado)
 En web-remote/rutas/interfaz.js el diálogo usa .modal en escritorio y .hoja en móvil. rutas.css adapta las variables de ambos temas y la cuadrícula. Mantener .btn-primary/.btn-outline en renderer/rutas.js y .btn-pri/.btn-sec/.campo en rutas/movil.js. Verificar con scripts/prueba-rutas-ui.cjs en los tres temas.
 Rutas en modo oscuro y negro adapta solo la cartografía en mapa.js. Para validar giros de pantalla y el diálogo de revisión usar scripts/prueba-rutas-ui.cjs con MAPA_PRUEBA y RUTA_PRUEBA.
 Zonas GPS comparte el diálogo. En escritorio .rt-modos alterna Itinerario, Zonas GPS y Progreso. El editor permite dibujar por puntos o a mano alzada. El progreso comparte leyenda y colores con el móvil. En móvil .rt-zona y .zg-avance muestran porcentaje y leyenda. Pendiente en gris discontinuo, recorrido en verde continuo, posición en azul y calle pendiente seleccionada en ámbar. Revisar a 320 px y en horizontal.
