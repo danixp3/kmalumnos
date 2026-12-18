@@ -74,3 +74,5 @@ Zonas GPS comparte el diálogo. En escritorio .rt-modos alterna Itinerario, Zona
 18-12. En escritorio .rt-modos se mantiene visible al desplazar el editor. En móvil .rt-ciudades contiene la descarga, .rt-creditos queda bajo el mapa en ambas interfaces. Verificar inicio y fin con siete dígitos, cronómetro de tres cifras, pausa, Perfil y Exámenes mediante node scripts/revision-movil.cjs y los mapas mediante scripts/prueba-rutas-ui.cjs. CAPTURA_RUTAS es el prefijo de las capturas.
 
 En Mapas sin conexión, .rt-eje ofrece el mapa de Xinzo y .rt-balance muestra el desglose de tiempos. Reutilizar los colores de Rutas y conservar los rótulos por encima del trazo GPS. Validar en 320 px y en horizontal con TRAYECTO_PRUEBA=1, CAPTURA_RUTAS como prefijo y node scripts/rutas-sin-red.cjs.
+
+En ruta y al revisar cortes de GPS, conservar verde continuo para GPS y ámbar discontinuo con borde de contraste para la estimación. La leyenda .rt-generado debe respetar los créditos. Vista previa automática en .rt-cortes. El botón Ver solo centra el mapa. Probar con CORTES_PRUEBA=1 y CAPTURA_RUTAS como prefijo en scripts/rutas-sin-red.cjs.

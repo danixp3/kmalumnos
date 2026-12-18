@@ -109,7 +109,9 @@ HISTORIAL.md  → historial de tareas cerradas (leer solo si hace falta contexto
 ## Estado actual (solo el estado vivo — al cerrar tareas, resumir aquí y archivar el detalle en HISTORIAL.md)
 _Última actualización: 2026-12-18 (trayectos en revisión local, web pública v11 y Windows v1.40.1). Consultar también HISTORIAL.md y los últimos commits._
 
-- **Trayectos (2026-12-18, solo local, sin publicar por petición del propietario).** Mapa Xinzo de Limia ↔ Ourense con A-52 y N-525, otras localidades por paradas, seguimiento y resumen local por alumno. Windows incorpora el trayecto y la inversión del sentido. Caché local v12. Falta prueba física. Ver RUTAS.md.
+- **Trayectos (2026-12-18, solo local, sin publicar por petición del propietario).** Mapa Xinzo de Limia ↔ Ourense con A-52 y N-525, otras localidades por paradas, seguimiento y resumen local por alumno. Windows incorpora el trayecto y la inversión del sentido. Caché local v13. Falta prueba física. Ver RUTAS.md.
+
+- **Cortes GPS (2026-12-18, solo local).** Al volver a la web y al revisar el historial, unión estimada en ámbar discontinuo entre tramos consecutivos, sin alterar GPS, kilómetros ni cobertura. Red de calles sin conexión en Xinzo y Ourense. En recorridos antiguos la estimación es más limitada.
 
 - **Zonas GPS (2026-12-18, v1.40.0 publicada con autoactualización verificada, Supabase y web activos):** Alumnos → Rutas → Zonas GPS o Progreso. Mano alzada, calles automáticas y sincronización sin archivos. `2026-12-17_zonas_gps.sql` aplicada solo para diseños y cobertura por alumno al terminar la práctica. Ver RUTAS.md.
 

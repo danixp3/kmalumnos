@@ -118,7 +118,7 @@ const MapaRuta = (() => {
         colores.set(id,color);map.addSource(id,{type:'geojson',data});
         const antes=id==='zona-entorno'?['zona-pendiente','zona-recorrida','zona-seleccion'].find(k=>map.getLayer(k)):undefined;
         map.addLayer({id,source:id,type:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-width':grosor,'line-color':colorMapa('--rt-'+color),'line-opacity':discontinua ? .78 : .94,...(discontinua?{'line-dasharray':[2,2]}:{})}},antes);
-        if(movil&&id==='real')map.moveLayer('ciudad-lugares');
+        if(movil&&(id==='real'||id==='estimados'))map.moveLayer('ciudad-lugares');
       }else map.once('load',()=>lineas(id,grupos,color,grosor,discontinua));
     }
     function encuadrar(coords){

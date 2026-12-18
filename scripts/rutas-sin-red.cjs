@@ -8,7 +8,7 @@ const cabeceras=JSON.parse(fs.readFileSync(path.join(raiz,'vercel.json'))).heade
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
  const p=url.pathname==='/'?'/index.html':url.pathname;
- if(p==='/mapas/Ourense.aulamapa'||p==='/mapas/xinzo-ourense.bin'){
+ if(p==='/rutas/red-ourense.bin'||p==='/mapas/Ourense.aulamapa'||p==='/mapas/xinzo-ourense.bin'){
    res.setHeader('Content-Type','application/octet-stream');
    return res.end(fs.readFileSync(path.join(raiz,p)));
  }
@@ -55,6 +55,11 @@ const server=http.createServer(async(req,res)=>{
      if(!RutaMovil.permitido()||RutaMovil.visible()||typeof maplibregl!=='undefined')throw Error('El piloto no está en reposo');
      RutaMovil.alternar();cerrarHoja();await RutaMovil.abrir();
    });
+   if(process.env.CORTES_PRUEBA){
+     await require('./prueba-cortes.cjs')(ctx,p,base);
+     assert.deepEqual(fallos,[]);
+     console.log('CORTES OK');return;
+   }
    if(process.env.TRAYECTO_PRUEBA){
      await require('./prueba-trayecto.cjs')(ctx,p,base);
      assert.deepEqual(fallos,[]);

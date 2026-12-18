@@ -4,10 +4,11 @@ const PilotoMovil=(()=>{
   // Solo controla la interfaz del piloto. La cuenta compartida permite cambiar de perfil.
   let autorizado=null,motorMapa=null;
   function cargarMapa(){
+    CortesGPS.preparar();
     if(typeof maplibregl!=='undefined')return Promise.resolve();
     if(!motorMapa)motorMapa=new Promise((ok,fallo)=>{
       const script=document.createElement('script');
-      script.src='rutas/maplibre-gl.js?v=12';
+      script.src='rutas/maplibre-gl.js?v=13';
       script.onload=()=>ok();
       script.onerror=()=>{motorMapa=null;script.remove();fallo(Error('Mapa no disponible'))};
       document.head.append(script);
@@ -146,6 +147,7 @@ const PilotoMovil=(()=>{
   async function preparar(I,consultar=true){
     if(!visible())return;
     const sel=document.getElementById('rt-asignada');if(!sel||!cuentaActual())return;
+    CortesGPS.preparar();
     const db=base(),areas=await db.leer('meta','areas')||[];
     const datos=await visibles(db,I.alumno_id);
     if(consultar)sincronizar();
@@ -206,7 +208,7 @@ const PilotoMovil=(()=>{
     if(!F||F.gpsId||I.tipo==='pista'||F.tipo==='pista'||((!gps()||I.sinGps)&&!I.plan))return;
     F.trayecto=I.sinGps?null:I.trayecto||null;
     F.plan=I.plan||'';F.gpsId=crypto.randomUUID();F.gpsCuenta=cuentaActual();F.sinGps=!!I.sinGps;
-    F.cortes=[];guardarFlujo();reanudar(F);
+    F.cortes=[];F.ocultaciones=[];guardarFlujo();reanudar(F);
   }
   async function reanudar(F){
     if(!visible())return;
@@ -271,6 +273,7 @@ const PilotoMovil=(()=>{
       for(const p of asignada?.datos.paradas||[])if(p.id&&!puntos.some(x=>x.id===p.id))puntos.push(p);
       const visitas=puntos.filter(p=>tramos.some(t=>MotorRuta.paso(t,p))).map(p=>p.id);
       const sesion={inicio:F.inicio_ms,fecha:F.fecha,profesor_id:F.profesor_id,practicas:F.practica_ids||[F.practica_id].filter(Boolean),cid:F.cid||null,
+        extremosGPS:CortesGPS.extremos(tramos,F),
         plan:F.plan,tramos:tramos.map(t=>MotorRuta.simplificar(t)),visitas,marcas:{},calles:[],faltanCalles:true};
       if(asignada?.tipo==='zonaGPS'){
         const motor=ZonasGPS.seguimiento(asignada.datos);
@@ -445,13 +448,14 @@ const PilotoMovil=(()=>{
         }
       }
       if(zona)zona.revisar(cobertura());
-      if(sesion.trayecto&&zona){
+      const cortes=grupos.length>1?CortesGPS.revisar(v,sesion,plan,omitir,tramos):null;
+      if((sesion.trayecto||cortes)&&zona){
         v.lineas('real',grupos,'verde',3);v.encuadrar(grupos.flat());
         const conjunto=document.createElement('button');conjunto.className='btn btn-sec rt-item';
         conjunto.textContent='Ver trayecto completo';conjunto.onclick=()=>v.encuadrar(elegidos().flat());
         v.q('.zg-avance').after(conjunto);
       }
-      actualizarResumen();
+      actualizarResumen();cortes?.actualizar();
       grupos.forEach((g,i)=>{
         const etiqueta=document.createElement('label');
         const interruptor=document.createElement('input');interruptor.type='checkbox';interruptor.checked=true;interruptor.style.width='auto';
@@ -461,8 +465,8 @@ const PilotoMovil=(()=>{
         interruptor.onchange=()=>{
           if(interruptor.checked)omitir.delete(i);else omitir.add(i);
           if(zona)zona.revisar(cobertura());
-          if(!zona||sesion.trayecto)v.lineas('real',elegidos(),'verde');
-          actualizarResumen();
+          if(!zona||sesion.trayecto||cortes)v.lineas('real',elegidos(),'verde');
+          actualizarResumen();cortes?.actualizar();
           v.encuadrar(g);
           const controles=v.q('#rt-revisar').querySelectorAll('select');
           for(const [j,p] of puntos.entries()){
@@ -496,7 +500,10 @@ const PilotoMovil=(()=>{
         if(!visible()||cuentaActual()!==db.cuenta)throw Error('El perfil ha cambiado');
         const ultima=await db.leer('registros',F.gpsId);
         if(ultima?.retirada||ultima?.deleted)throw Error('Esta ruta ya no está disponible');
-        await db.guardar('sesion',{...ultima.datos,tramos:elegidos(),...(zona?{cobertura:cobertura()}:{}),visitas:sesion.visitas,marcas:sesion.marcas,
+        if(!ultima||ultima.alumno_id!==F.alumno_id||JSON.stringify(ultima.datos.tramos)!==JSON.stringify(grupos))
+          throw Error('El recorrido ha cambiado. Vuelve a abrirlo para revisarlo.');
+        await db.guardar('sesion',{...ultima.datos,tramos:elegidos(),...(sesion.cobertura?{cobertura:cobertura()}:{}),visitas:sesion.visitas,marcas:sesion.marcas,
+          ...(cortes?{extremosGPS:filtrar(cortes.datos)}:{}),
           ...(sesion.desglose?{desglose:filtrar(sesion.desglose),zonasLocales:zonasLocales()}:{}),
           ...(omitir.size?{calles:[],faltanCalles:true}:{})},F.alumno_id,F.gpsId);
         v.d.close();sincronizar();
@@ -517,6 +524,7 @@ const PilotoMovil=(()=>{
     const clasificar=F.trayecto?await Trayectos.motor(db,F.trayecto):null;
     const nombres=F.trayecto?Trayectos.etiquetas(F.trayecto):null;
     if(!v.d.open)return;
+    const estimar=CortesGPS.vista(v,plan?.ruta?.linea);
     let siguiendo=true,anterior=0;
     if(zona)zona.conducir(()=>{siguiendo=false;v.q('#rt-centro').textContent='Centrar'});
     v.map.on('dragstart',()=>{siguiendo=false;v.q('#rt-centro').textContent=zona?'Centrar':'Volver a mi posición'});
@@ -538,7 +546,8 @@ const PilotoMovil=(()=>{
       v.estado(MapaRuta.cubierto(pos,areas)||plan?.entorno?'GPS activo':'Fuera del mapa descargado');
       if(actual?.[2]===pos[2])return;
       if(v.q('.rt-aviso').textContent==='Esperando una posición GPS.')v.aviso('');
-      const tramos=zona?[]:MotorRuta.tramos(lecturas,F.cortes);
+      const tramos=MotorRuta.tramos(lecturas,F.cortes);
+      if(tramos.length>1)estimar(tramos,CortesGPS.extremos(tramos,F));
       if(siguiendo){
         if(!actual)v.map.jumpTo({center:pos.slice(0,2),zoom:16});
         else{

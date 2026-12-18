@@ -99,7 +99,12 @@ const Conduccion = (() => {
   }
   document.addEventListener('visibilitychange',()=>{
     if(!encendida&&!registro)return;
-    if(document.hidden&&!nativo()&&S.flujo?.cortes){S.flujo.cortes.push(Date.now());guardarFlujo()}
+    if(document.hidden&&!nativo()&&S.flujo?.cortes&&!S.flujo.pausada_ms&&!S.flujo.cerrada){
+      const t=Date.now();
+      S.flujo.cortes.push(t);
+      (S.flujo.ocultaciones??=[]).push(t);
+      guardarFlujo();
+    }
     if(!document.hidden){if(encendida)mantener(true);if(!nativo())toast('Comprueba el recorrido. Con la pantalla oculta puede faltar algún tramo.')}
   });
   return {aviso:()=>avisoGps,gps:()=>nativo()||navegador,mantener,estado,alternar:()=>mantener(!pantalla)};

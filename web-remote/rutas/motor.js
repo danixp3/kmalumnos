@@ -26,7 +26,7 @@ const MotorRuta = (() => {
     const grupos=[];
     let ant;
     for(const p of lecturas){
-      if(!ant || p[2]-ant[2]>30000 || dist(p,ant)>200 || pausas.some(t=>ant[2]<t && t<=p[2])) grupos.push([]);
+      if(!ant || p[2]<=ant[2] || p[2]-ant[2]>30000 || dist(p,ant)>200 || pausas.some(t=>ant[2]<t && t<=p[2])) grupos.push([]);
       grupos.at(-1).push(p); ant=p;
     }
     return grupos;

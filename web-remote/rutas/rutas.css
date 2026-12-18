@@ -240,3 +240,14 @@ dialog.rt.modal[open]{animation:modalIos .5s var(--ios)}
 .rt-balance [data-tipo=destino]{background:var(--rt-verde)}
 .rt-balance [data-tipo=nacional]{background:var(--rt-fuerte)}
 .rt-balance [data-tipo=enlace]{background:var(--rt-rojo)}
+
+/* El GPS observado sigue en verde. Las uniones se distinguen también por el trazo. */
+.rt{--rt-estimado:var(--rt-fuerte);--rt-contorno:var(--card)}
+.rt .rt-generado:not([hidden]){display:flex;align-items:center;gap:7px;position:absolute;bottom:30px;left:8px;z-index:2;pointer-events:none;background:var(--card);border:1px solid var(--rt-line);border-radius:12px;padding:6px 10px;color:var(--rt-text);font-size:14px;font-weight:600;line-height:1.2}
+.rt .rt-generado span{display:flex;align-items:center;gap:6px}
+.rt .rt-generado span+span{margin-left:4px}
+.rt .rt-generado span:first-child::before{content:"";width:20px;flex:none;border-top:3px solid var(--rt-verde)}
+.rt .rt-generado span:last-child::before,.rt .rt-cortes .btn::before{content:"";width:24px;flex:none;border-top:3px dashed var(--rt-estimado)}
+.rt .rt-cortes{margin:12px 0 16px}
+.rt .rt-cortes .btn{gap:10px;font-variant-numeric:tabular-nums}
+.rt .rt-cortes p:last-child{margin-bottom:0}
