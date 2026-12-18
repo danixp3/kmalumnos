@@ -1,6 +1,6 @@
 {
   "name": "kmalumnos",
-  "version": "1.39.3",
+  "version": "1.40.0",
   "description": "Gestión de kilómetros de prácticas para autoescuela",
   "main": "main.js",
   "scripts": {
