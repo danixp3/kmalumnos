@@ -10,7 +10,10 @@ const codigo = fs.readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
 function crearEntorno({ servidor }) {
   const manejadores = {}, almacenes = new Map();
   let conRed = true, colgada = false;
-  const clave = r => (typeof r === 'string' ? new URL(r, 'https://app.test') : new URL(r.url)).pathname;
+  const clave = r => {
+    const url = typeof r === 'string' ? new URL(r, 'https://app.test') : new URL(r.url);
+    return url.pathname+url.search;
+  };
   const cache = nombre => {
     if (!almacenes.has(nombre)) almacenes.set(nombre, new Map());
     const m = almacenes.get(nombre);
@@ -22,7 +25,7 @@ function crearEntorno({ servidor }) {
     };
   };
   const entorno = {
-    URL, Response, console, clearTimeout,
+    URL, Request, Response, console, clearTimeout,
     setTimeout: (f, ms) => setTimeout(f, Math.min(ms, 30)),   // los 3 s de espera, en 30 ms
     self: { location: { origin: 'https://app.test' }, addEventListener: (t, f) => { manejadores[t] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {}, matchAll: async () => [] }, registration: { showNotification: async () => {} } },
     caches: {
@@ -32,7 +35,7 @@ function crearEntorno({ servidor }) {
       match: async r => { for (const m of almacenes.values()) { const x = m.get(clave(r)); if (x) return x.clone(); } return undefined; }
     },
     fetch: async r => {
-      const ruta = clave(r);
+      const ruta = clave(r).split('?')[0];
       if (colgada) return new Promise(() => {});   // cobertura mala: ni contesta ni falla
       if (!conRed) throw new TypeError('Failed to fetch');
       return ruta in servidor ? new Response(servidor[ruta], { status: 200 }) : new Response('no', { status: 404 });
@@ -67,8 +70,8 @@ test('al instalarse guarda todo lo que la app necesita para abrirse sin cobertur
   const e = crearEntorno({ servidor: servidor() });
   await e.instalar();
   const guardado = [...e.almacenes.values()][0];
-  assert.ok(guardado.has('/rutas/ciudades.js'));
-  for (const ruta of ['/', '/offline.js', '/rutas/movil.js', '/rutas/zonas.js', '/rutas/zonas-sync.js', '/rutas/zonas-movil.js', '/rutas/rutas.css', '/manifest.webmanifest', '/logo.png', '/icons/icon-192.png', ...FUENTES]) assert.ok(guardado.has(ruta), 'falta ' + ruta);
+  assert.ok(guardado.has('/rutas/ciudades.js?v=11'));
+  for (const ruta of ['/', '/offline.js', '/rutas/movil.js', '/rutas/zonas.js', '/rutas/zonas-sync.js', '/rutas/zonas-movil.js', '/rutas/rutas.css', '/manifest.webmanifest', '/logo.png', '/icons/icon-192.png', ...FUENTES]) assert.ok(guardado.has(ruta.startsWith('/rutas/') ? ruta+'?v=11' : ruta), 'falta ' + ruta);
 });
 
 test('si un archivo no se puede guardar, el resto sí (y se instala igualmente)', async () => {
@@ -121,13 +124,34 @@ test('una versión nueva borra las cachés antiguas', async () => {
   await e.instalar();
   await new Promise(ok => e.manejadores.activate({ waitUntil: p => p.then(ok) }));
   assert.ok(!e.almacenes.has('aulamovil-v2'));
-  assert.ok([...e.almacenes.keys()].some(k => k === 'aulamovil-v10'));
+  assert.ok([...e.almacenes.keys()].some(k => k === 'aulamovil-v11'));
 });
 
 test('las rutas se abren desde la copia de esta versión sin esperar a una red bloqueada', async () => {
   const e = crearEntorno({ servidor: servidor() });
   await e.instalar();
   e.colgarRed();
-  const r = await Promise.race([e.pedir('/rutas/movil.js'),new Promise(ok=>setTimeout(()=>ok(null),150))]);
+  const r = await Promise.race([e.pedir('/rutas/movil.js?v=11'),new Promise(ok=>setTimeout(()=>ok(null),150))]);
   assert.ok(r?.ok);
+});
+
+test('la página no reutiliza los controles de Rutas anteriores y la descarga de Ourense es voluntaria', async () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const movil = fs.readFileSync(new URL('../rutas/movil.js', import.meta.url), 'utf8');
+  const recursos = [...(html + movil).matchAll(/(?:src=|href=)["'](rutas\/[^"']+)["']/g)].map(m=>'/'+m[1]);
+  assert.ok(recursos.includes('/rutas/interfaz.js?v=11'));
+  assert.ok(recursos.includes('/rutas/maplibre-gl.js?v=11'));
+  const s = servidor();
+  for(const ruta of recursos)s[ruta.split('?')[0]]='nuevo';
+  s['/mapas/Ourense.aulamapa']='archivo';
+  const e=crearEntorno({servidor:s});
+  await e.instalar();
+  const cache=e.almacenes.get('aulamovil-v11');
+  cache.set('/rutas/interfaz.js',new Response('antiguo'));
+  e.cortarRed();
+  for(const ruta of recursos){
+    assert.ok(ruta.endsWith('?v=11'),ruta);
+    assert.equal(await (await e.pedir(ruta)).text(),'nuevo');
+  }
+  assert.ok(!cache.has('/mapas/Ourense.aulamapa'));
 });

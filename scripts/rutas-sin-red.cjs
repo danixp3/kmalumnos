@@ -8,6 +8,10 @@ const cabeceras=JSON.parse(fs.readFileSync(path.join(raiz,'vercel.json'))).heade
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
  const p=url.pathname==='/'?'/index.html':url.pathname;
+ if(p==='/mapas/Ourense.aulamapa'){
+   res.setHeader('Content-Type','application/octet-stream');
+   return res.end(fs.readFileSync(path.join(raiz,p)));
+ }
  if(p==='/api/mapa'&&process.env.PROBAR_CIUDAD){
    peticiones++;
    if(interrumpir){res.writeHead(503);res.end();return}
@@ -51,7 +55,15 @@ const server=http.createServer(async(req,res)=>{
      if(!RutaMovil.permitido()||RutaMovil.visible()||typeof maplibregl!=='undefined')throw Error('El piloto no está en reposo');
      RutaMovil.alternar();cerrarHoja();await RutaMovil.abrir();
    });
-   if(process.env.PROBAR_CIUDAD){
+   if(process.env.OUR_DIRECTO){
+     await p.setViewportSize({width:393,height:852});
+     assert.ok(await p.isVisible('#rt-ciudad'));
+     await p.click('#rt-ourense');
+     await p.getByText('Mapa listo',{exact:true}).waitFor();
+     assert.equal(await p.locator('#rt-guardados button').count(),1);
+     assert.equal(await p.isVisible('#rt-ourense'),false);
+     console.log('DESCARGA DIRECTA OK');
+   }else if(process.env.PROBAR_CIUDAD){
      await p.setViewportSize({width:390,height:844});
      await ctx.grantPermissions(['geolocation'],{origin:base});
      await ctx.setGeolocation({longitude:-3.7038,latitude:40.4168,accuracy:4});

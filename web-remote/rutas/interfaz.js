@@ -113,15 +113,35 @@ const VistaRuta=(()=>{
         await lista();
         if(document.getElementById('rt-asignada')&&S.iniciar)RutaMovil.preparar(S.iniciar).catch(()=>{});
       };
-      mostrarAreas=MapasCiudad.panel(v,db,c,selector,actualizar);
+      const mostrar=MapasCiudad.panel(v,db,c,selector,actualizar);
+      const ourense=document.createElement('button');
+      ourense.id='rt-ourense';ourense.className='btn btn-pri';
+      ourense.textContent='Descargar Ourense · 11 MB';
+      v.q('.rt-ciudades').before(ourense);
+      mostrarAreas=areas=>{
+        mostrar(areas);
+        ourense.hidden=areas.some(a=>a.nombre==='Ourense ciudad'||a.b[0]<=-7.909&&a.b[1]<=42.304&&a.b[2]>=-7.819&&a.b[3]>=42.372);
+      };
       v.panel.prepend(c);
       lista();
-      selector.onchange=async()=>{
-        const f=selector.files[0];if(!f)return;
+      async function importarMapa(archivo){
+        if(selector.disabled)return;
         selector.disabled=true;
+        const campos=v.q('.rt-ciudades fieldset');
+        campos.disabled=ourense.disabled=true;
         const previo=v.q('.rt-cab small').textContent;
-        v.estado('Leyendo mapa…');
+        v.estado(archivo?'Leyendo mapa…':'Descargando…');
+        const cancelar=new AbortController();
+        const parar=()=>cancelar.abort();
+        v.d.addEventListener('close',parar,{once:true});
+        const reloj=setTimeout(parar,60000);
         try{
+          let f=archivo;
+          if(!f){
+            const r=await fetch('/mapas/Ourense.aulamapa',{signal:cancelar.signal});
+            if(!r.ok)throw Error('red');
+            f=await r.blob();
+          }
           if(f.size>96*1024*1024)throw Error('grande');
           const contenido=await f.arrayBuffer(),vista=new DataView(contenido);
           const n=vista.getUint32(0,true);
@@ -138,18 +158,33 @@ const VistaRuta=(()=>{
             if(!validarImagen(vista,pos,len))throw Error();
             pares.push([k,contenido.slice(pos,pos+len)]);pos+=len;
           }
-          if(!v.d.open)return;
+          if(!v.d.open||db.cuenta!==cuentaActual()||!RutaMovil.visible())return;
           await db.guardarMapa(pares,{nombre:area.nombre.slice(0,100),b:area.b,fecha:Date.now()});
           if(!v.d.open)return;
-          await actualizar();v.estado('Mapa importado');v.aviso('');
+          await actualizar();v.estado(archivo?'Mapa importado':'Mapa listo');v.aviso('');
+          if(!archivo)v.q('#rt-progreso').textContent='Ourense disponible sin conexión.';
           const fuente=v.map.getSource('calles');
           if(fuente){
             fuente.setTiles(fuente.serialize().tiles.map(url=>url.split('?')[0]+'?v='+Date.now()));
           }
-          v.map.fitBounds(area.b,{padding:12});
-        }catch(e){v.estado(previo);v.aviso(e.message==='grande'?'El mapa supera 96 MB. Exporta una zona más pequeña.':'No se pudo abrir el mapa. Comprueba el archivo y el espacio disponible.')}
-        finally{selector.disabled=false;selector.value=''}
+          v.soltarEncuadre();
+          if(archivo)v.map.fitBounds(area.b,{padding:12});
+          else v.map.jumpTo({center:[-7.8641,42.3367],zoom:14});
+        }catch(e){
+          v.estado(previo);
+          const mensaje=!archivo?'No se pudo descargar Ourense. Comprueba la conexión y el espacio disponible.':
+            e.message==='grande'?'El mapa supera 96 MB. Exporta una zona más pequeña.':'No se pudo abrir el mapa. Comprueba el archivo y el espacio disponible.';
+          v.aviso(mensaje);
+          if(!archivo)v.q('#rt-progreso').textContent=mensaje;
+        }finally{
+          clearTimeout(reloj);v.d.removeEventListener('close',parar);
+          campos.disabled=ourense.disabled=selector.disabled=false;selector.value='';
+        }
+      }
+      selector.onchange=()=>{
+        if(selector.files[0])return importarMapa(selector.files[0]);
       };
+      ourense.onclick=()=>importarMapa(null);
       return;
     }
     lista();

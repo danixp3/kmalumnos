@@ -194,6 +194,8 @@ dialog.rt.modal[open]{animation:modalIos .5s var(--ios)}
 .rt.hoja .rt-panel>details:first-child summary{min-height:44px;line-height:44px}
 .rt.hoja .rt-panel>details:first-child+h3{margin-top:0}
 .rt-ciudades fieldset{margin:0;padding:0;border:0;min-width:0}
+.rt.hoja #rt-ourense{margin:0 0 14px}
+.rt.hoja .rt-panel details:has(fieldset:disabled) #rt-ourense{pointer-events:none;opacity:.6}
 .rt-ciudades small,.rt-ciudades a{color:var(--rt-muted);font-size:13px}
 .rt.hoja .rt-ciudades #rt-ubicar{flex:0 0 auto;padding-inline:12px}
 .rt.hoja .rt-ciudades #rt-guardar-ciudad{text-align:center;justify-content:center}

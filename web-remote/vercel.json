@@ -106,6 +106,14 @@
   ],
   "headers": [
     {
+      "source": "/mapas/Ourense.aulamapa",
+      "headers": [
+        { "key": "Content-Type", "value": "application/octet-stream" },
+        { "key": "Content-Disposition", "value": "attachment; filename=Ourense.aulamapa" },
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {

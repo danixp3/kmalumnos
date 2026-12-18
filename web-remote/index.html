@@ -727,18 +727,18 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
 <div id="estado-red" hidden role="status" onclick="hojaPendientes()"></div>
 <div id="toast" hidden></div>
 
-<link rel="stylesheet" href="rutas/maplibre-gl.css"><link rel="stylesheet" href="rutas/rutas.css">
-<script src="rutas/config.js"></script>
-<script src="rutas/motor.js"></script>
-<script src="rutas/zonas.js"></script>
-<script src="rutas/zonas-sync.js"></script>
-<script src="rutas/datos.js"></script>
-<script src="rutas/ciudades.js"></script>
-<script src="rutas/mapa.js"></script>
-<script src="rutas/interfaz.js"></script>
-<script src="rutas/conduccion.js"></script>
-<script src="rutas/zonas-movil.js"></script>
-<script src="rutas/movil.js"></script>
+<link rel="stylesheet" href="rutas/maplibre-gl.css?v=11"><link rel="stylesheet" href="rutas/rutas.css?v=11">
+<script src="rutas/config.js?v=11"></script>
+<script src="rutas/motor.js?v=11"></script>
+<script src="rutas/zonas.js?v=11"></script>
+<script src="rutas/zonas-sync.js?v=11"></script>
+<script src="rutas/datos.js?v=11"></script>
+<script src="rutas/ciudades.js?v=11"></script>
+<script src="rutas/mapa.js?v=11"></script>
+<script src="rutas/interfaz.js?v=11"></script>
+<script src="rutas/conduccion.js?v=11"></script>
+<script src="rutas/zonas-movil.js?v=11"></script>
+<script src="rutas/movil.js?v=11"></script>
 <script src="/offline.js"></script>
 <script>
 'use strict';
@@ -1884,7 +1884,7 @@ async function instalarApp() {
     <div class="card card-pad"><div class="fila-sub" style="font-size:15.5px">Quedará como una app más del móvil: con su icono, a pantalla completa y siempre actualizada. Es gratis y no ocupa casi nada.</div>${pasos}</div>`);
 }
 if (!window.Capacitor?.isNativePlatform() && 'serviceWorker' in navigator && location.protocol === 'https:') {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).catch(() => {}));
 }
 
 async function entrarApp() {
