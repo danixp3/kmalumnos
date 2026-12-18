@@ -21,7 +21,8 @@ const ZonaMovil=(()=>{
     return r;
   }
   function acumulado(motor,id,sesiones){
-    return motor.combinar({},sesiones.filter(s=>s.plan===id).flatMap(s=>s.cobertura||[]));
+    return motor.combinar({},sesiones.flatMap(s=>s.plan===id?s.cobertura||[]:
+      s.zonasLocales?.find(z=>z.id===id)?.cobertura||[]));
   }
   function previa(zona,id,sesiones){
     const motor=ZonasGPS.seguimiento(zona);

@@ -115,12 +115,12 @@ const VistaRuta=(()=>{
       };
       const mostrar=MapasCiudad.panel(v,db,c,selector,actualizar);
       const ourense=document.createElement('button');
-      ourense.id='rt-ourense';ourense.className='btn btn-pri';
-      ourense.textContent='Descargar Ourense · 11 MB';
-      v.q('.rt-ciudades').before(ourense);
+      ourense.id='rt-ourense';ourense.className='btn btn-sec';
+      ourense.textContent='Solo Ourense · 11 MB';
+      v.q('.rt-eje').after(ourense);
       mostrarAreas=areas=>{
         mostrar(areas);
-        ourense.hidden=areas.some(a=>a.nombre==='Ourense ciudad'||a.b[0]<=-7.909&&a.b[1]<=42.304&&a.b[2]>=-7.819&&a.b[3]>=42.372);
+        ourense.hidden=areas.some(a=>a.nombre==='Ourense ciudad'||!a.cajas&&a.b[0]<=-7.909&&a.b[1]<=42.304&&a.b[2]>=-7.819&&a.b[3]>=42.372);
       };
       v.panel.prepend(c);
       lista();

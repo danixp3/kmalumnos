@@ -1,5 +1,7 @@
 // Funciones compartidas por Electron, el móvil y las pruebas.
 const MotorRuta = (() => {
+  const xinzo={id:'xinzo-ourense',nombre:'Xinzo de Limia ↔ Ourense',origen:'Xinzo de Limia',destino:'Ourense',
+    puntos:[[-7.7246,42.0635],[-7.8641,42.3367]],radios:[1800,3900]};
   const dist = (a,b) => Math.hypot((a[0]-b[0])*111320*Math.cos(a[1]*Math.PI/180),(a[1]-b[1])*111320);
   function segmento(p,a,b) {
     const x=b[0]-a[0],y=b[1]-a[1],escala=Math.cos(p[1]*Math.PI/180)**2;
@@ -133,6 +135,6 @@ const MotorRuta = (() => {
     d.setUTCDate(Math.min(dia,d.getUTCDate()));
     return d.toISOString().slice(0,10);
   }
-  return {vence,dist,segmento,simplificar,tramos,paso,estado,expandir,calcular,sugerir,guia,decodificar};
+  return {xinzo,vence,dist,segmento,simplificar,tramos,paso,estado,expandir,calcular,sugerir,guia,decodificar};
 })();
 if(typeof module!=='undefined')module.exports=MotorRuta;

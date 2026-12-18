@@ -61,6 +61,7 @@ const FUENTES = ['barlow-400', 'barlow-500', 'barlow-600', 'barlow-700', 'barlow
   .flatMap(f => [`/fonts/${f}-latin.woff2`, `/fonts/${f}-latin-ext.woff2`]);
 const servidor = () => ({
   '/rutas/ciudades.js':'mapas',
+  '/rutas/trayectos.js':'trayectos',
   '/': '<html>app v1</html>', '/offline.js': 'window.Offline=1', '/rutas/movil.js':'GPS', '/rutas/zonas.js':'tramos', '/rutas/zonas-sync.js':'intercambio', '/rutas/zonas-movil.js':'zona', '/rutas/rutas.css':'CSS', '/manifest.webmanifest': '{}', '/logo.png': 'png',
   '/icons/icon-192.png': 'png', '/icons/maskable-192.png': 'png', '/icons/apple-touch-icon.png': 'png',
   ...Object.fromEntries(FUENTES.map(f => [f, 'woff2']))
@@ -70,8 +71,9 @@ test('al instalarse guarda todo lo que la app necesita para abrirse sin cobertur
   const e = crearEntorno({ servidor: servidor() });
   await e.instalar();
   const guardado = [...e.almacenes.values()][0];
-  assert.ok(guardado.has('/rutas/ciudades.js?v=11'));
-  for (const ruta of ['/', '/offline.js', '/rutas/movil.js', '/rutas/zonas.js', '/rutas/zonas-sync.js', '/rutas/zonas-movil.js', '/rutas/rutas.css', '/manifest.webmanifest', '/logo.png', '/icons/icon-192.png', ...FUENTES]) assert.ok(guardado.has(ruta.startsWith('/rutas/') ? ruta+'?v=11' : ruta), 'falta ' + ruta);
+  assert.ok(guardado.has('/rutas/ciudades.js?v=12'));
+  assert.ok(guardado.has('/rutas/trayectos.js?v=12'));
+  for (const ruta of ['/', '/offline.js', '/rutas/movil.js', '/rutas/zonas.js', '/rutas/zonas-sync.js', '/rutas/zonas-movil.js', '/rutas/rutas.css', '/manifest.webmanifest', '/logo.png', '/icons/icon-192.png', ...FUENTES]) assert.ok(guardado.has(ruta.startsWith('/rutas/') ? ruta+'?v=12' : ruta), 'falta ' + ruta);
 });
 
 test('si un archivo no se puede guardar, el resto sí (y se instala igualmente)', async () => {
@@ -124,14 +126,14 @@ test('una versión nueva borra las cachés antiguas', async () => {
   await e.instalar();
   await new Promise(ok => e.manejadores.activate({ waitUntil: p => p.then(ok) }));
   assert.ok(!e.almacenes.has('aulamovil-v2'));
-  assert.ok([...e.almacenes.keys()].some(k => k === 'aulamovil-v11'));
+  assert.ok([...e.almacenes.keys()].some(k => k === 'aulamovil-v12'));
 });
 
 test('las rutas se abren desde la copia de esta versión sin esperar a una red bloqueada', async () => {
   const e = crearEntorno({ servidor: servidor() });
   await e.instalar();
   e.colgarRed();
-  const r = await Promise.race([e.pedir('/rutas/movil.js?v=11'),new Promise(ok=>setTimeout(()=>ok(null),150))]);
+  const r = await Promise.race([e.pedir('/rutas/movil.js?v=12'),new Promise(ok=>setTimeout(()=>ok(null),150))]);
   assert.ok(r?.ok);
 });
 
@@ -139,18 +141,18 @@ test('la página no reutiliza los controles de Rutas anteriores y la descarga de
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const movil = fs.readFileSync(new URL('../rutas/movil.js', import.meta.url), 'utf8');
   const recursos = [...(html + movil).matchAll(/(?:src=|href=)["'](rutas\/[^"']+)["']/g)].map(m=>'/'+m[1]);
-  assert.ok(recursos.includes('/rutas/interfaz.js?v=11'));
-  assert.ok(recursos.includes('/rutas/maplibre-gl.js?v=11'));
+  assert.ok(recursos.includes('/rutas/interfaz.js?v=12'));
+  assert.ok(recursos.includes('/rutas/maplibre-gl.js?v=12'));
   const s = servidor();
   for(const ruta of recursos)s[ruta.split('?')[0]]='nuevo';
   s['/mapas/Ourense.aulamapa']='archivo';
   const e=crearEntorno({servidor:s});
   await e.instalar();
-  const cache=e.almacenes.get('aulamovil-v11');
+  const cache=e.almacenes.get('aulamovil-v12');
   cache.set('/rutas/interfaz.js',new Response('antiguo'));
   e.cortarRed();
   for(const ruta of recursos){
-    assert.ok(ruta.endsWith('?v=11'),ruta);
+    assert.ok(ruta.endsWith('?v=12'),ruta);
     assert.equal(await (await e.pedir(ruta)).text(),'nuevo');
   }
   assert.ok(!cache.has('/mapas/Ourense.aulamapa'));

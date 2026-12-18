@@ -7,12 +7,12 @@
 //    en la tablet, con su propia lógica (offline.js), la última lectura y lo pendiente de enviar.
 //  - Avisos de la práctica (Web Push): los manda el servidor a su hora y aquí
 //    se muestran aunque la app esté cerrada; al tocarlos se abre la app.
-const VERSION = 'aulamovil-v11';
+const VERSION = 'aulamovil-v12';
 const ESPERA_PAGINA_MS = 3000;
 // Todo lo que la app necesita para abrirse sin cobertura (dentro del coche no hay datos)
 const FUENTES = ['barlow-400', 'barlow-500', 'barlow-600', 'barlow-700', 'barlow-condensed-600', 'barlow-condensed-700', 'ibm-plex-mono-500', 'ibm-plex-mono-600']
   .flatMap(f => [`/fonts/${f}-latin.woff2`, `/fonts/${f}-latin-ext.woff2`]);
-const BASICOS = ['/', '/offline.js', ...['maplibre-gl.js','maplibre-gl.css','motor.js','zonas.js','zonas-sync.js','zonas-movil.js','config.js','mapa.js','ciudades.js','datos.js','interfaz.js','conduccion.js','movil.js','rutas.css'].map(f=>'/rutas/'+f+'?v=11'), '/manifest.webmanifest', '/logo.png', '/icons/icon-192.png', '/icons/maskable-192.png', '/icons/apple-touch-icon.png', ...FUENTES];
+const BASICOS = ['/', '/offline.js', ...['maplibre-gl.js','maplibre-gl.css','motor.js','zonas.js','zonas-sync.js','zonas-movil.js','config.js','mapa.js','trayectos.js','ciudades.js','datos.js','interfaz.js','conduccion.js','movil.js','rutas.css'].map(f=>'/rutas/'+f+'?v=12'), '/manifest.webmanifest', '/logo.png', '/icons/icon-192.png', '/icons/maskable-192.png', '/icons/apple-touch-icon.png', ...FUENTES];
 
 // Las URL de rutas cambian con el HTML, incluso si al abrir aún controla la página el worker anterior.
 self.addEventListener('install', e => {

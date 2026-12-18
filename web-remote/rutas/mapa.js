@@ -41,7 +41,7 @@ const MapaRuta = (() => {
     const areas=(await db.leer('meta','areas')||[]).filter(a=>!a.b.every((x,i)=>x===b[i]));
     await db.poner('meta','areas',[...areas,{nombre,b,fecha:Date.now()}]);
   }
-  const cubierto=(p,areas)=>areas.some(({b})=>p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]);
+  const cubierto=(p,areas)=>areas.some(a=>(a.cajas||[a.b]).some(b=>p[0]>=b[0]&&p[0]<=b[2]&&p[1]>=b[1]&&p[1]<=b[3]));
   function crear(contenedor,db,avisar) {
     const movil=!window.api?.cuentaRutas&&typeof MapasCiudad!=='undefined';
     const protocolo='aula'+Math.random().toString(36).slice(2);
@@ -54,7 +54,7 @@ const MapaRuta = (() => {
     maplibregl.addProtocol(protocolo,async ({url})=>{
       const k=url.split('://')[1].split('?')[0].replace('.png','');
       const copia=await db.leer('mapas',k);
-      if(k.startsWith('omt/'))return {data:copia||new ArrayBuffer(0)};
+      if(k.startsWith('omt/'))return {data:copia?.byteLength?copia:await db.leer('mapas','eje/'+k.slice(4))||new ArrayBuffer(0)};
       if(copia)return {data:copia};
       if(!movil){
         try{return {data:await (await pedir('/tiles/'+k+'.png')).arrayBuffer()}}
@@ -118,6 +118,7 @@ const MapaRuta = (() => {
         colores.set(id,color);map.addSource(id,{type:'geojson',data});
         const antes=id==='zona-entorno'?['zona-pendiente','zona-recorrida','zona-seleccion'].find(k=>map.getLayer(k)):undefined;
         map.addLayer({id,source:id,type:'line',layout:{'line-join':'round','line-cap':'round'},paint:{'line-width':grosor,'line-color':colorMapa('--rt-'+color),'line-opacity':discontinua ? .78 : .94,...(discontinua?{'line-dasharray':[2,2]}:{})}},antes);
+        if(movil&&id==='real')map.moveLayer('ciudad-lugares');
       }else map.once('load',()=>lineas(id,grupos,color,grosor,discontinua));
     }
     function encuadrar(coords){

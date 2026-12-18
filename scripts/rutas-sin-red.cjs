@@ -8,7 +8,7 @@ const cabeceras=JSON.parse(fs.readFileSync(path.join(raiz,'vercel.json'))).heade
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
  const p=url.pathname==='/'?'/index.html':url.pathname;
- if(p==='/mapas/Ourense.aulamapa'){
+ if(p==='/mapas/Ourense.aulamapa'||p==='/mapas/xinzo-ourense.bin'){
    res.setHeader('Content-Type','application/octet-stream');
    return res.end(fs.readFileSync(path.join(raiz,p)));
  }
@@ -55,6 +55,11 @@ const server=http.createServer(async(req,res)=>{
      if(!RutaMovil.permitido()||RutaMovil.visible()||typeof maplibregl!=='undefined')throw Error('El piloto no está en reposo');
      RutaMovil.alternar();cerrarHoja();await RutaMovil.abrir();
    });
+   if(process.env.TRAYECTO_PRUEBA){
+     await require('./prueba-trayecto.cjs')(ctx,p,base);
+     assert.deepEqual(fallos,[]);
+     console.log('TRAYECTO OK');return;
+   }
    if(process.env.OUR_DIRECTO){
      await p.setViewportSize({width:393,height:852});
      assert.ok(await p.isVisible('#rt-ciudad'));

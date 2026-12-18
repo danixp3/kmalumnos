@@ -47,7 +47,8 @@ const DatosRuta = (() => {
         for(const [k,data] of pares)tabla.put(data,k);
         const meta=tx.objectStore('meta'),consulta=meta.get('areas');
         consulta.onsuccess=()=>{
-          const otras=(consulta.result||[]).filter(a=>!!a.vector!==!!area.vector||!a.b.every((x,i)=>x===area.b[i]));
+          const otras=(consulta.result||[]).filter(a=>area.trayecto?a.trayecto?.id!==area.trayecto.id:
+            a.trayecto||!!a.vector!==!!area.vector||!a.b.every((x,i)=>x===area.b[i]));
           meta.put([...otras,area],'areas');
         };
       }catch(e){tx.abort();fallo(e)}

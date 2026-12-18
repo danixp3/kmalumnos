@@ -185,7 +185,7 @@ dialog.rt.modal[open]{animation:modalIos .5s var(--ios)}
 .rt.modal .rt-panel .rt-modos>.btn{padding-inline:4px}
 .rt.modal .rt-panel .rt-item{min-height:38px}
 .rt.modal #rt-orden .rt-row>button:first-child{justify-content:flex-start;text-align:left}
-.rt.modal .rt-panel :is(#rt-volver,#rt-portatil){justify-content:center;text-align:center;margin:0 0 10px}
+.rt.modal .rt-panel :is(#rt-directa,#rt-portatil){justify-content:center;text-align:center;margin:0 0 10px}
 .rt.modal .rt-panel #rt-nombre{margin-top:0}
 .rt.modal .rt-panel #rt-portatil+details{margin-top:4px}
 .rt.modal .rt-panel .rt-modos button[aria-pressed=true]{box-shadow:inset 0 -2px var(--rt-accent)}
@@ -213,3 +213,30 @@ dialog.rt.modal[open]{animation:modalIos .5s var(--ios)}
   .rt.hoja .rt-cab button{grid-area:1/2/3/3}
   .rt.hoja .rt-cab small{max-width:100%;justify-self:start;min-height:0;padding:0;background:none;color:inherit;font-weight:500}
 }
+
+/* Un trayecto puede incluir carretera y varias zonas GPS. */
+.rt .rt-eje,.rt #rt-camino{background:var(--bg);border:1px solid var(--rt-line);border-radius:var(--radius-sm,12px);padding:14px;margin:6px 0 12px}
+.rt.hoja .rt-eje .btn,.rt.hoja .rt-panel #rt-camino button,.rt.hoja #rt-anadir{justify-content:center;text-align:center;width:100%}
+.rt .rt-eje p{margin:4px 0 12px}
+.rt #rt-camino strong{overflow-wrap:anywhere}
+.rt-eleccion{margin-bottom:14px}
+.rt-eleccion small{margin-top:5px}
+.rt-balance{margin:0 0 12px}
+.rt.modal .rt-sentidos{align-items:stretch}
+.rt.modal .rt-sentidos .btn{line-height:1.2}
+.rt-total,.rt-tiempo{display:flex;align-items:center;gap:8px;line-height:1.35;font-variant-numeric:tabular-nums}
+.rt-total{justify-content:space-between;margin:8px 0}
+.rt-total strong{font:700 22px/1.1 var(--font-display)}
+.rt-total span,.rt-tiempo span:last-child{color:var(--rt-muted)}
+.rt-tiempo{font-size:15px;margin-bottom:8px}
+.rt-tiempo b,.rt-tiempo span:last-child{flex:none}
+.rt-tiempo span:first-of-type{flex:1;overflow-wrap:anywhere}
+.rt-tiempo span:last-child{min-width:4.2em;text-align:right}
+.rt-tiempo i{width:9px;height:9px;border-radius:50%;flex:none}
+.rt-reparto{display:flex;height:8px;border-radius:8px;overflow:hidden;gap:2px;margin:10px 0 14px}
+.rt-balance i{background:var(--rt-muted)}
+.rt-balance [data-tipo=origen]{background:var(--rt-azul)}
+.rt-balance [data-tipo=autovia]{background:var(--rt-accent)}
+.rt-balance [data-tipo=destino]{background:var(--rt-verde)}
+.rt-balance [data-tipo=nacional]{background:var(--rt-fuerte)}
+.rt-balance [data-tipo=enlace]{background:var(--rt-rojo)}

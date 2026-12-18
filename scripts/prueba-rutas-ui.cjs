@@ -66,6 +66,15 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    const areas=await db.leer('meta','areas');
    if(!MapaRuta.cubierto([-7.86599,42.33105],areas)||MapaRuta.cubierto([0,0],areas))throw Error('Cobertura incorrecta');
  },uid);
+ await page.click('#rt-directa');
+ await page.getByText(/5.2 km/).waitFor();
+ assert.match(await page.textContent('#rt-orden'),/Xinzo de Limia.*Ourense/s);
+ await page.click('#rt-invertir');
+ assert.match(await page.textContent('#rt-orden'),/Ourense.*Xinzo de Limia/s);
+ await page.click('#rt-volver');
+ assert.match(await page.textContent('#rt-orden'),/Vuelta a la salida/);
+ await page.click('#rt-limpiar');
+ await page.evaluate(()=>vista.map.jumpTo({center:[-7.863,42.336],zoom:13}));
  await page.locator('.rt-lienzo canvas').click({position:{x:200,y:200}});
  await page.locator('.rt-lienzo canvas').click({position:{x:350,y:300}});
  await page.getByText(/5.2 km/).waitFor();

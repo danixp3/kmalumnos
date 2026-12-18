@@ -14,9 +14,11 @@ async function abrirRutas(alumnoId,reservaId){
     <label>Margen (min)<input type="number" id="rt-margen" min="0" value="5"></label></div>
     <div class="rt-row"><select id="rt-modo" aria-label="Prioridad"><option value="nuevo">Zonas nuevas</option><option value="refuerzo">Refuerzos</option></select><button class="btn btn-primary" id="rt-sug">Sugerir</button></div>
     <h3>Itinerario</h3><p>Marca la salida y el destino en el mapa. Los siguientes toques añaden paradas. Arrastra para moverlas.</p>
+    <button class="btn btn-outline rt-item" id="rt-directa">Xinzo de Limia → Ourense</button>
     <div id="rt-orden"></div>
     <div class="rt-row"><button class="btn btn-outline" id="rt-calc">Calcular</button><button class="btn btn-outline" id="rt-limpiar">Nueva ruta</button></div>
-    <button class="btn btn-outline rt-item" id="rt-volver">Volver a la salida</button>
+    <div class="rt-row rt-sentidos"><button class="btn btn-outline" id="rt-invertir">Invertir sentido</button>
+    <button class="btn btn-outline" id="rt-volver">Volver a la salida</button></div>
     <input id="rt-nombre" aria-label="Nombre de la ruta" placeholder="Nombre de la ruta" maxlength="80">
     <div class="rt-row"><select id="rt-zona" aria-label="Zona"><option value="">Todas las zonas</option>${opciones(zonas)}</select>
     <input id="rt-permiso" aria-label="Permiso" placeholder="Permiso" maxlength="12"></div>
@@ -43,7 +45,9 @@ async function abrirRutas(alumnoId,reservaId){
     const lista=paradas.length>=2;
     q('#rt-calc').disabled=!lista;
     q('#rt-sug').disabled=!lista||!id();
-    q('#rt-volver').hidden=!lista||MotorRuta.dist(paradas[0].coords[0],paradas.at(-1).coords.at(-1))<10;
+    q('#rt-directa').hidden=!!paradas.length;
+    q('.rt-sentidos').hidden=!lista||MotorRuta.dist(paradas[0].coords[0],paradas.at(-1).coords.at(-1))<10;
+    q('#rt-invertir').hidden=paradas.some(p=>p.coords.length!==1);
     q('#rt-asignar').disabled=!ruta?.km||!id();
     q('#rt-guardar').disabled=q('#rt-portatil').disabled=!ruta?.km;
     q('#rt-limpiar').disabled=!paradas.length&&!valor('nombre');
@@ -161,6 +165,18 @@ async function abrirRutas(alumnoId,reservaId){
   };
   q('#rt-nombre').oninput=()=>{q('#rt-limpiar').disabled=!paradas.length&&!valor('nombre')};
   boton('#rt-limpiar',()=>{paradas=[];q('#rt-nombre').value='';cambio(0)});
+  boton('#rt-directa',()=>{
+    if(paradas.length)return;
+    const {origen,destino,puntos,nombre}=MotorRuta.xinzo;
+    paradas=puntos.map((p,i)=>({nombre:i?destino:origen,coords:[p.slice()]}));
+    if(!valor('nombre'))q('#rt-nombre').value=nombre;
+    cambio(0);v.encuadrar(puntos);
+  });
+  boton('#rt-invertir',()=>{
+    // Recalcular por carretera respeta sentidos únicos. Las maniobras tienen orden propio.
+    if(paradas.some(p=>p.coords.length!==1))return;
+    paradas.reverse();cambio(0);
+  });
   boton('#rt-volver',()=>{
     if(!paradas.length||MotorRuta.expandir(paradas).length>=64)throw Error('Revisa el número de puntos');
     paradas.push({nombre:'Vuelta a la salida',coords:[paradas[0].coords[0].slice()]});
