@@ -22,6 +22,6 @@ description: Despliega la web del móvil (web-remote) a producción en Vercel y 
    - `--dry-run` para listar qué archivos subiría sin desplegar.
 3. **Verificar en producción** (elegir según lo que se haya tocado):
    - Sin token → debe dar 401 (la autenticación sigue activa):
-     `curl -s -o /dev/null -w "%{http_code}" https://kmalumnos-remote.vercel.app/api/vehiculos`
+     `curl -s -o /dev/null -w "%{http_code}" https://aulamovil.vercel.app/api/vehiculos`
    - Con token: ya no hay PIN ni `X-API-Token` — el login es Supabase Auth (email/contraseña de una cuenta de empresa real, la misma que usa el escritorio). Obtener un `access_token` autenticando contra `POST {SUPABASE_URL}/auth/v1/token?grant_type=password` (body `{email, password}`, cabecera `apikey: SUPABASE_ANON_KEY`) y mandarlo como `Authorization: Bearer <access_token>` en las llamadas a `/api/*` → comprobar que los listados devuelven solo datos vivos (filtro `deleted=false`) y de la empresa del token. El smoke test ya hace esto automáticamente: `python .agents/skills/cambiar-web/scripts/probar_web.py` (usa `SYNC_EMAIL`/`SYNC_PASSWORD` por defecto) y termina con `WEB-OK`/`WEB-FAIL`.
 4. Cerrar: actualizar "Estado actual" de AGENTS.md si el cambio era funcional.

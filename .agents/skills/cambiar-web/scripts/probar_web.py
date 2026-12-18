@@ -1,4 +1,4 @@
-# Smoke test de la web movil publicada (https://kmalumnos-remote.vercel.app)
+# Smoke test de la web movil publicada (https://aulamovil.vercel.app)
 # Uso: python probar_web.py [--email correo@ejemplo.com] [--password ...] [--url https://...]
 # Solo operaciones de lectura (login contra Supabase Auth + GETs): no crea ni modifica datos.
 # Termina imprimiendo WEB-OK o WEB-FAIL con el detalle del primer fallo.
@@ -50,7 +50,8 @@ def main():
                    help="Email de la cuenta de sincronizacion (por defecto SYNC_EMAIL del entorno)")
     p.add_argument("--password", default=os.environ.get("SYNC_PASSWORD"),
                    help="Contrasena de la cuenta de sincronizacion (por defecto SYNC_PASSWORD del entorno)")
-    p.add_argument("--url", default="https://kmalumnos-remote.vercel.app")
+    p.add_argument("--url", default="https://aulamovil.vercel.app")
+    p.add_argument("--mapa", action="store_true", help="Comprobar una tesela pública de Ourense")
     args = p.parse_args()
     base = args.url.rstrip("/")
 
@@ -71,7 +72,7 @@ def main():
         cabeceras={"apikey": SUPABASE_ANON_KEY},
     )
     if status != 200 or not isinstance(cuerpo, dict) or not cuerpo.get("access_token"):
-        fallo(f"login fallido contra Supabase Auth (status={status}: {cuerpo})")
+        fallo(f"login fallido contra Supabase Auth (status={status})")
     token = cuerpo["access_token"]
     print("login: OK (access_token recibido)")
 
@@ -98,6 +99,14 @@ def main():
             fallo(f"/api/{endpoint} no devolvio ninguna lista: {cuerpo}")
         print(f"/api/{endpoint}: {len(lista)} registros")
 
+    if args.mapa:
+        consulta = json.dumps({"claves":["14/7834/6061"]}).encode()
+        req = urllib.request.Request(base + "/api/mapa", data=consulta, headers={**auth, "Content-Type":"application/json"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            lote = r.read()
+            if not r.headers.get("X-Edicion") or lote[4:5] != b"\x1a" or int.from_bytes(lote[:4], "little") != len(lote)-4:
+                fallo("mapa incompleto")
+            print("Mapa de Ourense recibido y longitud verificada")
     print("WEB-OK")
 
 

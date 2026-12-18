@@ -19,7 +19,7 @@ Objetivo: hacer cambios en web-remote sin cargar archivos enteros (index.html ti
 
 5. **Verificar con el smoke test**:
    ```
-   python .agents/skills/cambiar-web/scripts/probar_web.py
+   python .agents/skills/cambiar-web/scripts/probar_web.py --mapa
    ```
    Prueba portada, login contra Supabase Auth (email/contraseña, `SYNC_EMAIL`/`SYNC_PASSWORD`), rechazo de un `Bearer` inválido y 4 endpoints de lectura (`vehiculos`, `alumnos`, `historial`, `profesores`); termina en `WEB-OK` o el fallo concreto. Si el cambio añadió un endpoint o campo visible, comprobar además eso específicamente (curl o Browser). El script no crea datos — para probar un POST nuevo, hacerlo a mano y borrar después (soft delete).
 
