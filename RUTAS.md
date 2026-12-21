@@ -1,6 +1,10 @@
-# Rutas de AulaMovil · web v15 · escritorio v1.43.0
+# Rutas de AulaMovil · web v16 · escritorio v1.43.0
 
 La primera entrega es para una autoescuela. La configuración, los puntos didácticos y los datos de alumnos se aíslan por cuenta local y por empresa en la nube. El despliegue comercial queda para otra fase. No utilizar con alumnos reales hasta completar la validación del piloto.
+
+## Alumnos por profesor · web v16
+
+En los perfiles del piloto con Rutas activo, **Mapa de progreso** muestra solo los alumnos asignados actualmente a ese profesor. La comparación aparece con al menos dos alumnos disponibles. Sin red se usa la última copia y al recibir cambios se quitan las selecciones que ya no correspondan. El filtro afecta solo a estas listas. Se conservan el historial GPS, los permisos del piloto y la vista de Windows por sucursal.
 
 ## Mapa y Satélite · publicado el 21 de diciembre en web v15 y Windows v1.43.0
 
