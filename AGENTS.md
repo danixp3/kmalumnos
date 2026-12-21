@@ -107,7 +107,9 @@ HISTORIAL.md  → historial de tareas cerradas (leer solo si hace falta contexto
 - Fechas como strings `YYYY-MM-DD` sin zona horaria; Supabase/Vercel funcionan en UTC.
 
 ## Estado actual (solo el estado vivo — al cerrar tareas, resumir aquí y archivar el detalle en HISTORIAL.md)
-_Última actualización: 2026-12-18 (web v13 y Windows v1.41.0 publicados). Consultar también HISTORIAL.md y los últimos commits._
+_Última actualización: 2026-12-21 (web v13 y Windows v1.41.0 publicados). Consultar también HISTORIAL.md y los últimos commits._
+
+- **Mapa de progreso (2026-12-21, solo planificación).** Ver MAPA-DE-PROGRESO.md. Propuestas editables a partir de las zonas de prácticas, dibujo manual y progreso por metros únicos en todas las zonas atravesadas. Pendiente de desarrollo.
 
 - **Trayectos (2026-12-18, web v13 y Windows v1.41.0).** Mapa Xinzo de Limia ↔ Ourense con A-52 y N-525, otras localidades por paradas, seguimiento y resumen local por alumno. Windows incorpora el trayecto y la inversión del sentido. Actualización automática verificada. Falta prueba en iPhone. Ver RUTAS.md.
 
