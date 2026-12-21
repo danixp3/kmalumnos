@@ -107,9 +107,9 @@ HISTORIAL.md  → historial de tareas cerradas (leer solo si hace falta contexto
 - Fechas como strings `YYYY-MM-DD` sin zona horaria; Supabase/Vercel funcionan en UTC.
 
 ## Estado actual (solo el estado vivo — al cerrar tareas, resumir aquí y archivar el detalle en HISTORIAL.md)
-_Última actualización: 2026-12-21 (web v14 y Windows v1.42.0 publicados, vista de satélite pendiente de publicación). Consultar también HISTORIAL.md y los últimos commits._
+_Última actualización: 2026-12-21 (web v15 y Windows v1.43.0 publicados). Consultar también HISTORIAL.md y los últimos commits._
 
-- **Vista de satélite (2026-12-21, pendiente de publicación).** Selector Mapa / Satélite en Rutas de móvil y Windows. Fotos del IGN bajo demanda y límites locales en color. Sin internet vuelve al plano. Caché preparada v15. Ver RUTAS.md.
+- **Vista de satélite (2026-12-21, web v15 y Windows v1.43.0 publicados).** Selector Mapa / Satélite en Rutas de móvil y Windows. Fotos del IGN bajo demanda y límites locales en color. Sin internet vuelve al plano. Fotos de Ourense en producción y actualización automática verificadas. Ver RUTAS.md.
 
 - **Mapa de progreso (2026-12-21, web v14 y Windows v1.42.0 publicados).** Alumnos → Rutas y móvil → Rutas y mapas. Propuestas editables, práctica libre por varias zonas, metros únicos, frecuencias y comparación. Actualización automática verificada. Pendiente prueba en iPhone. Ver MAPA-DE-PROGRESO.md y RUTAS.md para el alcance y lo pendiente.
 

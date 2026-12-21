@@ -1,8 +1,8 @@
-# Rutas de AulaMovil · web v14 · escritorio v1.42.0
+# Rutas de AulaMovil · web v15 · escritorio v1.43.0
 
 La primera entrega es para una autoescuela. La configuración, los puntos didácticos y los datos de alumnos se aíslan por cuenta local y por empresa en la nube. El despliegue comercial queda para otra fase. No utilizar con alumnos reales hasta completar la validación del piloto.
 
-## Mapa y Satélite · preparado para la web v15 y Windows, pendiente de publicación
+## Mapa y Satélite · publicado el 21 de diciembre en web v15 y Windows v1.43.0
 
 En Rutas, pulsa **Satélite** abajo a la derecha para ver fotos aéreas de España. Puedes seguir dibujando y alternar con **Mapa** sin cambiar de posición ni perder el trabajo. En el mapa de progreso, **Ver límites guardados aquí** muestra los contornos disponibles en este dispositivo con rellenos translúcidos y bordes de distintos colores. Los colores identifican áreas y se repiten cada cinco zonas. Las calles conservan su propio indicador de progreso.
 
