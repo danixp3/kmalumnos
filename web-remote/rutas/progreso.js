@@ -44,8 +44,33 @@ const ProgresoGPS=(()=>{
     }
     return resultado;
   }
+  // Solo en memoria. Nunca escribir estimaciones en la sesión ni en la cola de envío.
+  function recuperar(zonas,filas){
+    const motores=new Map();
+    return filas.map(r=>{
+      const s=r.datos;
+      if(r.tipo!=='sesion'||r.deleted||r.retirada||!Array.isArray(s?.tramos))return r;
+      const tramos=s.tramos.filter(t=>Array.isArray(t)&&t.length>1&&t.every(p=>
+        Array.isArray(p)&&(p.length===2||p.length>=4)&&Number.isFinite(p[0])&&Number.isFinite(p[1])&&
+        Math.abs(p[0])<=180&&Math.abs(p[1])<=85));
+      if(!tramos.length)return r;
+      const medidas=new Set(registros(s).map(g=>g.id));
+      const recuperadas=[];
+      for(const z of zonas){
+        if(z.archivada||medidas.has(z.id))continue;
+        // Si ya se evaluó esta versión con el GPS original, respetar incluso un resultado vacío.
+        if(Array.isArray(s.zonasLocales)&&Date.parse(z.updated_at)<=s.inicio)continue;
+        if(!motores.has(z.id))motores.set(z.id,Z.seguimiento(z.datos));
+        const datos=tramos.map(motores.get(z.id).medirGuardado);
+        if(datos.some(m=>Object.keys(m.cobertura).length))recuperadas.push({id:z.id,
+          cobertura:datos.map(m=>m.cobertura),pasadas:datos.map(m=>m.pasadas)});
+      }
+      return {...r,revisada:true,recuperadas};
+    });
+  }
   function resumen(zonas,filas,seleccion=''){
     const lineas=new Map(),catalogo=new Map(),calles=new Map(),sesiones=new Set(),porZona=new Map();
+    const recuperadas=new Set(),revisadas=new Set();
     let total=0,metros=0,repetidos=0;
     for(const z of zonas){
       if(catalogo.has(z.id))continue;
@@ -56,7 +81,8 @@ const ProgresoGPS=(()=>{
     }
     for(const r of filas){
       if(r.deleted||r.retirada)continue;
-      for(const grupo of registros(r.datos)){
+      if(r.revisada)revisadas.add(prefijo(r.id));
+      for(const grupo of [...registros(r.datos),...(r.recuperadas||[])]){
         const piezas=catalogo.get(grupo.id);
         if(!piezas)continue;
         const marcas={},veces={};
@@ -65,7 +91,7 @@ const ProgresoGPS=(()=>{
         for(const [i,m] of Object.entries(marcas)){
           const p=piezas[i];if(!p)continue;
           p.bits|=m;
-          if(Z.completa(m))p.visitas.set(prefijo(r.id),{n:veces[i]||1,fecha:r.datos.fecha});
+          if(Z.completa(m))p.visitas.set(prefijo(r.id),{n:veces[i]||1,fecha:r.datos.fecha,estimada:r.recuperadas?.includes(grupo)});
         }
       }
     }
@@ -80,6 +106,7 @@ const ProgresoGPS=(()=>{
         if(visible){nombre=p.nombre;incluidas.add(p.id)}
         hecho||=Z.completa(p.bits);
         for(const [id,v] of p.visitas){
+          if(v.estimada&&p.visible)recuperadas.add(id);
           visitas.set(id,Math.max(visitas.get(id)||0,v.n));
           if(v.fecha>ultima)ultima=v.fecha;
         }
@@ -112,8 +139,9 @@ const ProgresoGPS=(()=>{
       z.porcentaje=calcular(z.metros,z.total);
     }
     const porcentaje=calcular(metros,total);
-    return {metros,total,repetidos,porcentaje,calles,tramos,porZona,practicas:sesiones.size};
+    return {metros,total,repetidos,porcentaje,calles,tramos,porZona,practicas:sesiones.size,
+      recuperadas:recuperadas.size,revisadas:revisadas.size};
   }
-  return {resumen,medir,registros,prefijo};
+  return {resumen,medir,recuperar,registros,prefijo};
 })();
 if(typeof module!=='undefined')module.exports=ProgresoGPS;

@@ -8,7 +8,7 @@ const PilotoMovil=(()=>{
     if(typeof maplibregl!=='undefined')return Promise.resolve();
     if(!motorMapa)motorMapa=new Promise((ok,fallo)=>{
       const script=document.createElement('script');
-      script.src='rutas/maplibre-gl.js?v=16';
+      script.src='rutas/maplibre-gl.js?v=17';
       script.onload=()=>ok();
       script.onerror=()=>{motorMapa=null;script.remove();fallo(Error('Mapa no disponible'))};
       document.head.append(script);
@@ -468,13 +468,14 @@ const PilotoMovil=(()=>{
       const cartografia=datos.filter(z=>z.tipo==='zonaGPS'&&corresponde(z,F.alumno_id));
       const historial=datos.filter(r=>['sesion','avanceGPS'].includes(r.tipo)&&r.alumno_id===F.alumno_id&&r.id!==F.gpsId);
       const nueva=F===S.flujo&&(sesion.cobertura||sesion.zonasLocales?.length);
-      const previo=nueva?ProgresoGPS.resumen(cartografia,historial):null;
+      const anteriores=nueva?ProgresoGPS.recuperar(cartografia,historial):[];
+      const previo=nueva?ProgresoGPS.resumen(cartografia,anteriores):null;
       function actualizarResumen(){
         balance?.();
         const otras=zonasLocales();
         if(previo?.total){
           const fila={id:F.gpsId,datos:{...sesion,cobertura:cobertura(),zonasLocales:otras,pasadas:sesion.pasadas&&filtrar(sesion.pasadas)}};
-          const fin=ProgresoGPS.resumen(cartografia,[...historial,fila]);
+          const fin=ProgresoGPS.resumen(cartografia,[...anteriores,fila]);
           const texto=document.createElement('p');texto.id='zg-nuevos';texto.className='rt-text';
           texto.textContent='Mapa de progreso · '+previo.porcentaje+' % → '+fin.porcentaje+' % · '+ZonasGPS.distancia(fin.metros-previo.metros)+' nuevos';
           v.q('#zg-nuevos')?.remove();tramos.before(texto);

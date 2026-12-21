@@ -178,6 +178,7 @@ const EditorZonas=(()=>{
     }
     let turno=0,catalogo=[],ultimaVista=null;
     const rotulos=[];
+    const porcentaje=r=>r.metros>0&&!r.porcentaje?'Menos del 1 %':r.porcentaje+' %';
     function borrarRotulos(){
       for(const m of rotulos)m.remove();
       rotulos.length=0;
@@ -191,7 +192,7 @@ const EditorZonas=(()=>{
         const ancho=Math.min(170,54+z.nombre.length*7);
         if(x<ancho/2||x>w-ancho/2||y<78||y>h-38||cajas.some(c=>Math.abs(x-c.x)<(ancho+c.ancho)/2+6&&Math.abs(y-c.y)<40))continue;
         const el=document.createElement('button');el.className='zg-localidad';el.dataset.rapido='';
-        el.textContent=z.nombre+' · '+z.porcentaje+' %';
+        el.textContent=z.nombre+' · '+porcentaje(z);
         el.onclick=e=>{e.stopPropagation();selector.value=id;refrescar();v.panel.scrollTop=0};
         rotulos.push(new maplibregl.Marker({element:el}).setLngLat(z.centro).addTo(v.map));
         cajas.push({x,y,ancho});
@@ -227,16 +228,24 @@ const EditorZonas=(()=>{
       }
       const colores=['muted','verde','azul','fuerte','verde','rojo'];
       capas.forEach((k,i)=>v.lineas('zg-'+k,grupos[k],colores[i],i===0?3:5,i===0));
-      v.info(r.porcentaje===100?'100 % · Completado':r.porcentaje+' % · Faltan '+Z.distancia(r.total-r.metros));
+      v.info(r.porcentaje===100?'100 % · Completado':porcentaje(r)+' · Faltan '+Z.distancia(r.total-r.metros));
       if(encuadrar)v.encuadrar(r.tramos.flatMap(t=>t.coords));
       mostrarRotulos();
       const calles=[...r.calles.values()];
       const completas=calles.filter(c=>c.total-c.metros<.00001).length;
       const pendientes=calles.filter(c=>!c.metros).length;
-      q('#zg-resultado').innerHTML=`<h3>${r.porcentaje} % recorrido</h3><div class="zg-barra"><i style="width:${r.porcentaje}%"></i></div>
+      q('#zg-resultado').innerHTML=`<h3>${porcentaje(r)} recorrido</h3><div class="zg-barra"><i style="width:${r.metros&&r.total?Math.max(.5,r.metros/r.total*100):0}%"></i></div>
         <div class="zg-leyenda">${frecuencia?'<span class="zg-una">1</span><span class="zg-varias">2–4</span><span class="zg-cinco">5+</span><span>Pendiente</span>':capa==='pendientes'?'<span class="zg-resto">Pendiente</span>':'<span>Recorrido</span><span>Pendiente</span>'}</div>
         <p>${Z.distancia(r.metros)} de ${Z.distancia(r.total)} · ${r.practicas} ${r.practicas===1?'práctica':'prácticas'}</p>
         <div class="zg-cifras"><span><b>${completas}</b>Completas</span><span><b>${calles.length-completas-pendientes}</b>Parciales</span><span><b>${pendientes}</b>Pendientes</span></div>`;
+      if(movil&&(r.recuperadas||!r.metros)){
+        const nota=document.createElement('p');
+        nota.id='zg-historial';
+        nota.textContent=r.recuperadas?'Incluye una estimación a partir de '+r.recuperadas+(r.recuperadas===1?' recorrido anterior':' recorridos anteriores')+' de este dispositivo.':
+          r.revisadas?'No se han podido confirmar calles en esta zona con los recorridos guardados aquí.':
+          'Sin recorridos GPS de este alumno en este dispositivo. Consulta el mapa donde grabaste las prácticas.';
+        q('#zg-resultado').append(nota);
+      }
       const lista=q('#zg-pendientes');
       if(r.porZona.size>1){
         const detalle=document.createElement('details');
@@ -244,7 +253,7 @@ const EditorZonas=(()=>{
         for(const [id,z] of r.porZona){
           const b=document.createElement('button');
           b.className='btn rt-item '+(movil?'btn-sec':'btn-outline');
-          b.textContent=z.porcentaje+' % · '+z.nombre+' · '+Z.distancia(z.total-z.metros)+' pendientes';
+          b.textContent=porcentaje(z)+' · '+z.nombre+' · '+Z.distancia(z.total-z.metros)+' pendientes';
           b.onclick=()=>{selector.value=id;refrescar();v.panel.scrollTop=0};
           detalle.append(b);
         }
@@ -292,11 +301,12 @@ const EditorZonas=(()=>{
       const pintarDatos=async()=>{
         const filas=await leer(aid),otras=comparar?await leer(otro):[];
         if(!actual())return;
-        const r=ProgresoGPS.resumen(catalogo,filas,selector.value);
+        const resumir=registros=>ProgresoGPS.resumen(catalogo,movil?ProgresoGPS.recuperar(catalogo,registros):registros,selector.value);
+        const r=resumir(filas);
         pintarProgreso(r,encuadrar);encuadrar=false;
         if(comparar){
-          const b=ProgresoGPS.resumen(catalogo,otras,selector.value);
-          q('#zg-comparado').textContent=alumno.selectedOptions[0].text+' · '+r.porcentaje+' % frente a '+q('#zg-otro').selectedOptions[0].text+' · '+b.porcentaje+' %';
+          const b=resumir(otras);
+          q('#zg-comparado').textContent=alumno.selectedOptions[0].text+' · '+porcentaje(r)+' frente a '+q('#zg-otro').selectedOptions[0].text+' · '+porcentaje(b)+(b.recuperadas?' (incluye estimaciones)':'');
         }else q('#zg-comparado').textContent=otro?'Elige otro alumno disponible':'';
       };
       if(encuadrar&&(movil||await db.leer('meta','consultadaGPS:'+aid)))await pintarDatos();

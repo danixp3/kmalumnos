@@ -94,6 +94,25 @@ module.exports=async function probar(page,uid){
     }
   }
   await require('./prueba-satelite.cjs')(page,'progreso');
+  await page.selectOption('#zg-alumno','2');
+  await page.getByText(/Sin recorridos GPS de este alumno/).waitFor();
+  await page.evaluate(async()=>{
+    const db=DatosRuta.para(cuentaActual());
+    const [zona]=await EditorZonas.locales(db);
+    const via=zona.datos.vias.find(v=>v.coords.length===2&&ZonasGPS.longitud(v.coords)>35&&ZonasGPS.longitud(v.coords)<60);
+    window.anteriorGPS=crypto.randomUUID();
+    await db.guardar('sesion',{inicio:Date.now()-86400000,fecha:'2026-12-10',profesor_id:1,
+      tramos:[via.coords],zonasLocales:[],visitas:[]},2,anteriorGPS);
+  });
+  await page.selectOption('#zg-alumno','1');
+  await page.getByText(/incluye estimaciones/).waitFor();
+  await page.selectOption('#zg-alumno','2');
+  await page.getByText(/1 recorrido anterior de este dispositivo/).waitFor();
+  assert.ok(!(await page.textContent('#zg-resultado')).startsWith('0 %'));
+  assert.deepEqual(await page.evaluate(async()=>(await DatosRuta.para(cuentaActual()).leer('registros',anteriorGPS)).datos.zonasLocales),[]);
+  await page.selectOption('#zg-alumno','1');
+  await page.getByText(/incluye estimaciones/).waitFor();
+  console.log('HISTORIAL GPS OK · estimación local sin modificar la práctica');
   // La carga de red corrige asignaciones de la copia sin dejar la comparación anterior a la vista.
   await page.evaluate(()=>aplicarBase({alumnos:S.alumnos.map(a=>a.id===2?{...a,profesor_id:2}:a)}));
   await comprobarLista(['1']);

@@ -8,6 +8,41 @@ const zona=(id,a,b,y=0)=>({id,datos:{nombre:id,vias:[{nombre:'Mayor',coords:[coo
 const gps=xs=>xs.map((x,i)=>[...coord(x),i*2000,4]);
 const zonas=[zona('norte',0,60),zona('centro',40,100),zona('sur',100,140)];
 const sesion=(id,xs,lista=zonas)=>({id,datos:{zonasLocales:P.medir(lista,[gps(xs)])}});
+const antigua=(...tramos)=>({tipo:'sesion',id:'gps-local',datos:{inicio:10000,fecha:'2026-12-10',tramos}});
+test('el mapa recupera la geometría anterior sin modificar la práctica ni duplicar metros',()=>{
+  const fila=antigua([coord(0),coord(140),coord(0)]);
+  const copia=JSON.stringify(fila);
+  expect(P.resumen(zonas,[fila]).metros).toBe(0);
+  const filas=P.recuperar(zonas,[fila]);
+  const r=P.resumen(zonas,filas);
+  expect(r.porcentaje).toBe(100);
+  expect(r.practicas).toBe(1);
+  expect(r.recuperadas).toBe(1);
+  expect(r.calles.get('Mayor').max).toBe(2);
+  expect(P.resumen(zonas,filas,'centro').porcentaje).toBe(100);
+  expect(JSON.stringify(fila)).toBe(copia);
+  expect(P.resumen(zonas,[...filas,sesion('otra',[0,30,60])]).porcentaje).toBe(100);
+});
+test('las pausas, calles paralelas, cruces, bajas y uniones estimadas no acreditan el paso',()=>{
+  const z=[zona('A',0,20)];
+  for(const fila of [antigua([coord(0),coord(7)],[coord(13),coord(20)]),
+    antigua([coord(0,8),coord(20,8)]),antigua([coord(10,-20),coord(10,20)]),
+    antigua([coord(0),coord(240)]),antigua([coord(0)],[coord(20)]),
+    {...antigua(),datos:{estimados:[[coord(0),coord(20)]],calles:['Mayor']}},
+    {...antigua([coord(0),coord(20)]),deleted:true},{...antigua([coord(0),coord(20)]),retirada:true},
+    {...antigua([coord(0),coord(20)]),tipo:'avanceGPS'}]){
+    expect(P.resumen(z,P.recuperar(z,[fila])).metros).toBe(0);
+  }
+});
+test('conserva la medida original y recupera solo el diseño posterior aunque la práctica ya midiera otras zonas',()=>{
+  const fila=antigua([coord(0),coord(140)]);
+  fila.datos.zonasLocales=[{id:'norte',cobertura:[{}]}];
+  const lista=zonas.map((z,i)=>({...z,updated_at:new Date(i===1?5000:20000).toISOString()}));
+  const filas=P.recuperar(lista,[fila]);
+  expect(filas[0].recuperadas.map(g=>g.id)).toEqual(['sur']);
+  expect(P.resumen(lista,filas,'sur').porcentaje).toBe(100);
+  expect(P.resumen(lista,filas,'norte').metros).toBe(0);
+});
 test('nombres guardados, ambiguos y manuales. Los contornos admiten edición',()=>{
   expect(B.buscar('Centro')).toHaveLength(2);
   expect(B.buscar('Centro','Xinzo de Limia')).toHaveLength(1);

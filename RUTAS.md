@@ -2,6 +2,12 @@
 
 La primera entrega es para una autoescuela. La configuración, los puntos didácticos y los datos de alumnos se aíslan por cuenta local y por empresa en la nube. El despliegue comercial queda para otra fase. No utilizar con alumnos reales hasta completar la validación del piloto.
 
+## Recorridos anteriores · web v17 preparada, pendiente de publicación
+
+En el mismo dispositivo, perfil y navegador o icono que usaste para grabar, abre **Hoy → Rutas y mapas → Prácticas en este dispositivo**. Si allí puedes ver la línea de la práctica, el **Mapa de progreso** puede aprovecharla incluso al crear una zona después. No borres los datos del navegador. La lista de prácticas, los kilómetros y los nombres de zonas marcados a mano no contienen el trazado.
+
+En el mapa y la comparación se revisan los tramos GPS guardados. Las medidas originales tienen prioridad. Los recorridos simplificados conservan solo coordenadas. Se exige coincidencia de dirección y proximidad, tres controles en una misma pasada, sin unir pausas ni rellenar huecos. Se omiten rectas simplificadas de más de 200 m. El resumen avisa si incluye estimaciones o si faltan grabaciones locales. El cálculo es temporal y local, no se escribe en la sesión ni se envía al PC. Las vistas de conducción mantienen las marcas medidas durante la práctica.
+
 ## Alumnos por profesor · web v16
 
 En los perfiles del piloto con Rutas activo, **Mapa de progreso** muestra solo los alumnos asignados actualmente a ese profesor. La comparación aparece con al menos dos alumnos disponibles. Sin red se usa la última copia y al recibir cambios se quitan las selecciones que ya no correspondan. El filtro afecta solo a estas listas. Se conservan el historial GPS, los permisos del piloto y la vista de Windows por sucursal.

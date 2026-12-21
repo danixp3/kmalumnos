@@ -6,7 +6,8 @@ Plan funcional de AulaMovil acordado el 21 de diciembre de 2026. Primer incremen
 
 - **Editor.** El PC y el móvil ofrecen propuestas editables por nombre para Ourense y Xinzo, selección manual y recuperación de los diseños de cada equipo. El PC comparte las calles. Los diseños nuevos del móvil y los contornos editables permanecen en el equipo de creación.
 - **Seguimiento.** La práctica libre detecta zonas, mide avance, distingue repeticiones y revisa los tramos al terminar. El mapa acumula metros únicos, muestra porcentajes por zona, permite comparar alumnos y reconoce la parte común de versiones locales conservadas. La frecuencia recibida de otro dispositivo se mide por prácticas.
-- **Pendientes.** Sincronizar ediciones y pasadas detalladas entre equipos, recuperar recorridos antiguos sin cobertura calculada, subdivisiones, prioridades, filtros de profesor y permiso, sugerencias de voz, corrección por calle, maniobras y planificación. Falta comprobar el GPS en iPhone físico y el intercambio con sesión real.
+- **Recorridos anteriores.** El mapa móvil analiza los trazados guardados aquí cuando falta la medición de una zona posterior. El cálculo aproximado queda en este dispositivo. Ver RUTAS.md para el estado de publicación.
+- **Pendientes.** Sincronizar ediciones y pasadas detalladas entre equipos, subdivisiones, prioridades, filtros de profesor y permiso, sugerencias de voz, corrección por calle, maniobras y planificación. Falta comprobar el GPS en iPhone físico y el intercambio con sesión real.
 
 **Objetivo.** Al abrir la ficha de un alumno, el profesor podrá localizar las calles que tiene pendientes, las que apenas ha practicado y las más repetidas. Bastará con registrar el GPS de la clase. Las zonas organizarán la consulta, aunque el coche atraviese varias sin haber seleccionado ninguna.
 
