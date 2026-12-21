@@ -58,7 +58,7 @@ const ZonasGPS=(()=>{
       }
     }
     const total=piezas.reduce((s,p)=>s+p.metros,0);
-    function paso(a,b,marcas){
+    function paso(a,b,marcas,control){
       const ms=b[2]-a[2];
       if(!(ms>0&&ms<=12000)||a[3]>20||b[3]>20)return;
       const [x,y]=plano(a),[u,v]=plano(b),dx=u-x,dy=v-y,d=Math.hypot(dx,dy);
@@ -72,16 +72,18 @@ const ZonasGPS=(()=>{
             const avance=((c.x-x)*c.dx+(c.y-y)*c.dy)/sentido;
             if(avance<0||avance>d)continue;
             const error=Math.hypot(c.x-x-dx*avance/d,c.y-y-dy*avance/d);
-            if(error<=10)cercanos.push({c,avance,error});
+            if(error<=10)cercanos.push({c,avance,error,sentido});
           }
         }
       }
       // Si dos calzadas paralelas son indistinguibles, no dar ninguna por hecha.
       let cambio=false;
-      for(const {c,avance,error} of cercanos){
-        if(marcas[c.i]&c.bit)continue;
+      for(const {c,avance,error,sentido} of cercanos){
+        if(!control&&marcas[c.i]&c.bit)continue;
         if(cercanos.some(o=>o.c.i!==c.i&&Math.abs(o.avance-avance)<4&&o.error<=error+1&&
            Math.abs((o.c.x-c.x)*c.dy-(o.c.y-c.y)*c.dx)>2))continue;
+        control?.(c.i,c.bit,Math.sign(sentido));
+        if(marcas[c.i]&c.bit)continue;
         marcas[c.i]=(marcas[c.i]||0)|c.bit;
         cambio=true;
       }
@@ -92,6 +94,31 @@ const ZonasGPS=(()=>{
       for(let i=1;i<t.length;i++)paso(t[i-1],t[i],marcas);
       return marcas;
     };
+    // Una visita necesita tres controles distintos en el mismo sentido.
+    // El ruido de una parada no abre otra visita. Las pausas separan los tramos.
+    function medir(t){
+      const cobertura={},pasadas={},estado=new Map();
+      let distancia=0;
+      function cruzar(i,bit,signo){
+        let p=estado.get(i);
+        if(!p||p.signo!==signo||distancia-p.distancia>Math.max(45,piezas[i].metros*2)){
+          p={signo,bits:0,contada:false};estado.set(i,p);
+        }
+        p.distancia=distancia;p.bits|=bit;
+        if(!p.contada&&completa(p.bits)){
+          p.contada=true;
+          const veces=pasadas[i]??=[0,0];
+          veces[signo>0?0:1]++;
+        }
+      }
+      for(let j=1;j<t.length;j++){
+        const a=t[j-1],b=t[j];
+        distancia+=dist(a,b);
+        if(b[2]-a[2]>12000||dist(a,b)>65||a[3]>20||b[3]>20)estado.clear();
+        paso(a,b,cobertura,cruzar);
+      }
+      return {cobertura,pasadas};
+    }
     function combinar(destino,grupos){
       for(const g of grupos)for(const [i,m] of Object.entries(g))destino[i]=(destino[i]||0)|m;
       return destino;
@@ -101,7 +128,7 @@ const ZonasGPS=(()=>{
       let metros=0;
       for(const [i,p] of piezas.entries()){
         const m=marcas[i]||0;
-        if((m&1)+((m>>1)&1)+((m>>2)&1)+((m>>3)&1)+((m>>4)&1)>=3){
+        if(completa(m)){
           hechas.push(p.coords);metros+=p.metros;
         }else{
           faltan.push(p.coords);
@@ -113,9 +140,10 @@ const ZonasGPS=(()=>{
       const porcentaje=faltan.length?Math.min(99,Math.round(100*metros/total)):100;
       return {hechas,faltan,pendientes,metros,total,porcentaje};
     }
-    return {paso,registrar,combinar,resumen,total};
+    return {paso,registrar,medir,combinar,resumen,total};
   }
+  const completa=m=>(m&1)+((m>>1)&1)+((m>>2)&1)+((m>>3)&1)+((m>>4)&1)>=3;
   const distancia=m=>m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.round(m)+' m';
-  return {validar,interpolar,longitud,seguimiento,distancia};
+  return {validar,interpolar,longitud,seguimiento,distancia,dividir,completa};
 })();
 if(typeof module!=='undefined')module.exports=ZonasGPS;

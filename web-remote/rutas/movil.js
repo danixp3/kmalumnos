@@ -8,7 +8,7 @@ const PilotoMovil=(()=>{
     if(typeof maplibregl!=='undefined')return Promise.resolve();
     if(!motorMapa)motorMapa=new Promise((ok,fallo)=>{
       const script=document.createElement('script');
-      script.src='rutas/maplibre-gl.js?v=13';
+      script.src='rutas/maplibre-gl.js?v=14';
       script.onload=()=>ok();
       script.onerror=()=>{motorMapa=null;script.remove();fallo(Error('Mapa no disponible'))};
       document.head.append(script);
@@ -105,7 +105,7 @@ const PilotoMovil=(()=>{
     }finally{ocupado=false;if(repetir){repetir=false;setTimeout(sincronizar,300)}}
   }
   async function visibles(db,alumnoId){
-    const registros=await db.todos(),locales=new Set(registros.map(r=>r.id));
+    const registros=await db.todos(),locales=new Set(registros.map(r=>ProgresoGPS.prefijo(r.id)));
     const remotas=await SyncZonas.guardados(db,alumnoId);
     const catalogo=await SyncZonas.vigentes(db),copias=await db.leer('meta','portatiles')||[];
     const ids=SyncZonas.equivalencias(catalogo,copias);
@@ -114,7 +114,8 @@ const PilotoMovil=(()=>{
       if(ids.has(r.datos.plan))r.datos.plan=ids.get(r.datos.plan);
       for(const z of r.datos.zonasLocales||[])if(ids.has(z.id))z.id=ids.get(z.id);
     }
-    return [...registros.filter(r=>!r.deleted&&!r.retirada),...copias,...catalogo,...remotas.filter(r=>!locales.has(r.id))];
+    const propias=await EditorZonas.locales(db);
+    return [...registros.filter(r=>!r.deleted&&!r.retirada),...copias,...catalogo,...propias,...remotas.filter(r=>!locales.has(ProgresoGPS.prefijo(r.id)))];
   }
   const corresponde=(r,id)=>r.portatil?(!r.datos.permiso||r.datos.permiso.toUpperCase()===alumno(id)?.permiso?.toUpperCase()):r.alumno_id===id;
   async function importar(f,db){
@@ -154,7 +155,7 @@ const PilotoMovil=(()=>{
     const sesiones=datos.filter(r=>['sesion','avanceGPS'].includes(r.tipo)&&r.alumno_id===I.alumno_id).map(r=>r.datos);
     const lista=datos.filter(r=>r.tipo==='zonaGPS'&&!r.archivada||r.tipo==='asignacion'&&corresponde(r,I.alumno_id)&&
       (!r.datos.fecha||r.datos.fecha===fechaLocal())&&(!r.datos.profesor_id||r.datos.profesor_id===S.perfil?.id))
-      .sort((a,b)=>Number(!!b.datos.fecha)-Number(!!a.datos.fecha)||b.updated_at.localeCompare(a.updated_at));
+      .sort((a,b)=>Number(!!b.datos.fecha)-Number(!!a.datos.fecha)||(b.updated_at||'').localeCompare(a.updated_at||''));
     if(!sel.isConnected||!visible()||I!==S.iniciar)return;
     Trayectos.preparar(I,areas,sesiones);
     sel.options.length=1;
@@ -172,7 +173,10 @@ const PilotoMovil=(()=>{
       const p=lista.find(r=>r.id===I.plan)?.datos;
       if(!detalle)return;
       detalle.replaceChildren();
-      if(!p)return;
+      if(!p){
+        if(lista.some(r=>r.tipo==='zonaGPS'))detalle.textContent='Con GPS se registran todas las zonas por las que pases.';
+        return;
+      }
       if(p.tipo==='zonaGPS'){
         const {porcentaje,total}=ZonaMovil.previa(p,I.plan,sesiones);
         const listo=p.vias.every(c=>c.coords.every(x=>MapaRuta.cubierto(x,areas)));
@@ -277,22 +281,18 @@ const PilotoMovil=(()=>{
         plan:F.plan,tramos:tramos.map(t=>MotorRuta.simplificar(t)),visitas,marcas:{},calles:[],faltanCalles:true};
       if(asignada?.tipo==='zonaGPS'){
         const motor=ZonasGPS.seguimiento(asignada.datos);
-        sesion.cobertura=tramos.map(motor.registrar);
+        const medidas=tramos.map(motor.medir);
+        sesion.cobertura=medidas.map(m=>m.cobertura);
+        sesion.pasadas=medidas.map(m=>m.pasadas);
         sesion.zonaGPS=asignada.datos.nombre;
       }
+      const zonas=datos.filter(z=>z.tipo==='zonaGPS'&&!z.archivada&&z.id!==F.plan&&corresponde(z,F.alumno_id));
+      sesion.zonasLocales=ProgresoGPS.medir(zonas,tramos);
       const area=F.trayecto&&tramos.length&&(await db.leer('meta','areas'))?.find(a=>a.trayecto?.id===F.trayecto.id);
       if(area&&tramos.some(g=>g.some(p=>MapaRuta.cubierto(p,[area])))){
         const clasificar=await Trayectos.motor(db,F.trayecto);
         sesion.trayecto=F.trayecto;
         sesion.desglose=tramos.map(g=>Trayectos.medir(g,clasificar));
-        // Las zonas atravesadas sin elegirlas son solo un avance local.
-        sesion.zonasLocales=[];
-        for(const z of datos){
-          if(z.tipo!=='zonaGPS'||z.archivada||z.id===F.plan||!corresponde(z,F.alumno_id))continue;
-          const motor=ZonasGPS.seguimiento(z.datos);
-          const cobertura=tramos.map(motor.registrar);
-          if(cobertura.some(c=>Object.keys(c).length))sesion.zonasLocales.push({id:z.id,nombre:z.datos.nombre,cobertura});
-        }
       }
       if(!sesion.tramos.length&&!F.plan&&!puntos.length){await parar(F,true);return}
       await db.guardar('sesion',sesion,F.alumno_id,F.gpsId);
@@ -347,6 +347,27 @@ const PilotoMovil=(()=>{
       v.estado(SINCRONIZAR_RUTAS&&datos.some(r=>r.pendiente)?'Envío pendiente':'En este dispositivo');
       v.panel.innerHTML='<h3>Recorridos y zonas GPS</h3><p id="rt-sync-gps">Las zonas de tu autoescuela aparecen aquí automáticamente.</p><div id="rt-lista"></div><label class="btn btn-sec rt-elegir">Importar recorrido o copia<input class="rt-fichero" id="rt-importar" type="file"></label><p>Los archivos .aularuta y .aulazona también se pueden abrir como copias locales.</p>';
       const lista=v.q('#rt-lista');
+      const progreso=document.createElement('button');
+      progreso.className='btn btn-pri rt-item';progreso.id='rt-mapa-progreso';
+      progreso.textContent='Mapa de progreso';
+      progreso.onclick=()=>{
+        if(!visible()||cuentaActual()!==db.cuenta)return;
+        v.d.close();
+        const visor=VistaRuta.ventana('Mapa de progreso',db);
+        if(!visor)return;
+        visor.panel.innerHTML='<div class="rt-row rt-modos"><button id="rt-avance" class="btn btn-sec">Progreso</button><button id="rt-zonas" class="btn btn-sec">Editar mapa</button></div><section id="rt-editor-zonas" hidden></section>';
+        const vigente=()=>visible()&&cuentaActual()===db.cuenta&&visor.d.open;
+        const editor=EditorZonas.crear(visor,db,S.alumnos||[],{
+          movil:true,nombres:S.zonas||[],vigente,
+          leerZonas:async()=> (await visibles(db)).filter(z=>z.tipo==='zonaGPS'),
+          leerSesiones:async aid=>(await visibles(db,aid)).filter(r=>r.alumno_id===aid&&['sesion','avanceGPS'].includes(r.tipo))
+        });
+        visor.map.on('click',e=>editor.click(e.lngLat.toArray()));
+        for(const modo of ['zonas','avance'])visor.q('#rt-'+modo).onclick=()=>editor.cambiar(modo);
+        visor.q('#zg-alumno').value=inicio?.alumno_id||'';
+        editor.cambiar('avance');
+        visor.d.addEventListener('close',()=>{if(inicio&&inicio===S.iniciar&&visible())preparar(inicio,false)});
+      };
       const elegir=document.createElement('button');
       elegir.className='btn btn-pri';elegir.hidden=true;
       elegir.textContent='Usar en esta práctica';
@@ -399,7 +420,7 @@ const PilotoMovil=(()=>{
         }
       });
       sincronizar();
-      VistaRuta.descargas(v,db);v.panel.querySelector('details').open=true;
+      VistaRuta.descargas(v,db);v.panel.prepend(progreso);v.panel.querySelector('details').open=true;
       if(inicio?.plan)botones.get(inicio.plan)?.onclick();
       const sesiones=datos.filter(r=>r.tipo==='sesion'&&(!inicio?.alumno_id||inicio.alumno_id===r.alumno_id)&&r.datos.profesor_id===S.perfil?.id&&alumno(r.alumno_id))
         .sort((a,b)=>b.datos.inicio-a.datos.inicio);
@@ -434,17 +455,33 @@ const PilotoMovil=(()=>{
       const elegidos=()=>grupos.filter((_,i)=>!omitir.has(i));
       const cobertura=()=>sesion.cobertura?.filter((_,i)=>!omitir.has(i))||[];
       const filtrar=partes=>partes.filter((_,i)=>!omitir.has(i));
-      const zonasLocales=()=>sesion.zonasLocales?.map(z=>({...z,cobertura:filtrar(z.cobertura)}))
+      const zonasLocales=()=>sesion.zonasLocales?.map(z=>({...z,cobertura:filtrar(z.cobertura),pasadas:z.pasadas&&filtrar(z.pasadas)}))
         .filter(z=>z.cobertura.some(c=>Object.keys(c).length))||[];
       const balance=sesion.desglose?Trayectos.revision(v,sesion.trayecto,()=>filtrar(sesion.desglose),
         datos.filter(r=>r.tipo==='sesion'&&r.alumno_id===F.alumno_id&&r.id!==F.gpsId).map(r=>r.datos)):null;
+      const cartografia=datos.filter(z=>z.tipo==='zonaGPS'&&corresponde(z,F.alumno_id));
+      const historial=datos.filter(r=>['sesion','avanceGPS'].includes(r.tipo)&&r.alumno_id===F.alumno_id&&r.id!==F.gpsId);
+      const nueva=F===S.flujo&&(sesion.cobertura||sesion.zonasLocales?.length);
+      const previo=nueva?ProgresoGPS.resumen(cartografia,historial):null;
       function actualizarResumen(){
         balance?.();
         const otras=zonasLocales();
-        if(balance&&otras.length){
+        if(previo?.total){
+          const fila={id:F.gpsId,datos:{...sesion,cobertura:cobertura(),zonasLocales:otras,pasadas:sesion.pasadas&&filtrar(sesion.pasadas)}};
+          const fin=ProgresoGPS.resumen(cartografia,[...historial,fila]);
+          const texto=document.createElement('p');texto.id='zg-nuevos';texto.className='rt-text';
+          texto.textContent='Mapa de progreso · '+previo.porcentaje+' % → '+fin.porcentaje+' % · '+ZonasGPS.distancia(fin.metros-previo.metros)+' nuevos';
+          v.q('#zg-nuevos')?.remove();tramos.before(texto);
+        }
+        const detectadas=otras.filter(z=>Object.values(SyncZonas.unir(z.cobertura)).some(ZonasGPS.completa));
+        if(detectadas.length){
           const nota=document.createElement('p');
-          nota.textContent='Calles registradas solo aquí · '+otras.map(z=>z.nombre).join(' · ');
-          v.q('.rt-balance').append(nota);
+          nota.id='zg-otras';
+          nota.textContent='Zonas recorridas · '+detectadas.map(z=>z.nombre).join(' · ');
+          v.q('#zg-otras')?.remove();
+          tramos.before(nota);
+        }else{
+          v.q('#zg-otras')?.remove();
         }
       }
       if(zona)zona.revisar(cobertura());
@@ -504,7 +541,8 @@ const PilotoMovil=(()=>{
           throw Error('El recorrido ha cambiado. Vuelve a abrirlo para revisarlo.');
         await db.guardar('sesion',{...ultima.datos,tramos:elegidos(),...(sesion.cobertura?{cobertura:cobertura()}:{}),visitas:sesion.visitas,marcas:sesion.marcas,
           ...(cortes?{extremosGPS:filtrar(cortes.datos)}:{}),
-          ...(sesion.desglose?{desglose:filtrar(sesion.desglose),zonasLocales:zonasLocales()}:{}),
+          zonasLocales:zonasLocales(),pasadas:sesion.pasadas&&filtrar(sesion.pasadas),
+          ...(sesion.desglose?{desglose:filtrar(sesion.desglose)}:{}),
           ...(omitir.size?{calles:[],faltanCalles:true}:{})},F.alumno_id,F.gpsId);
         v.d.close();sincronizar();
       });
@@ -525,6 +563,8 @@ const PilotoMovil=(()=>{
     const nombres=F.trayecto?Trayectos.etiquetas(F.trayecto):null;
     if(!v.d.open)return;
     const estimar=CortesGPS.vista(v,plan?.ruta?.linea);
+    const libre=!plan&&ZonaMovil.libre(v,datos.filter(z=>z.tipo==='zonaGPS'&&!z.archivada&&corresponde(z,F.alumno_id)),
+      datos.filter(r=>['sesion','avanceGPS'].includes(r.tipo)&&r.alumno_id===F.alumno_id).map(r=>r.datos),F);
     let siguiendo=true,anterior=0;
     if(zona)zona.conducir(()=>{siguiendo=false;v.q('#rt-centro').textContent='Centrar'});
     v.map.on('dragstart',()=>{siguiendo=false;v.q('#rt-centro').textContent=zona?'Centrar':'Volver a mi posición'});
@@ -580,7 +620,10 @@ const PilotoMovil=(()=>{
         const distancia=g.metros>=1000?(g.metros/1000).toFixed(1)+' km':g.metros>=25?Math.round(g.metros/10)*10+' m':'';
         v.info([distancia,g.texto].filter(Boolean).join(' · '));
         v.q('#rt-sig').textContent=pendientes[0]?.nombre||'Destino';
-      }else{v.info('');v.q('#rt-sig').textContent=tramo||'Práctica libre'}
+      }else{
+        const avance=libre&&libre(lecturas);
+        v.info(avance||'');v.q('#rt-sig').textContent=tramo||'Práctica libre';
+      }
     };
     v.boton('#rt-pantalla',Conduccion.alternar);Conduccion.estado();
     v.boton('#rt-centro',()=>{siguiendo=true;v.q('#rt-centro').textContent='Centrar';if(actual&&zona)v.map.jumpTo({center:actual.slice(0,2),zoom:16});else if(actual)v.map.panTo(actual.slice(0,2));else if(ruta)v.encuadrar(ruta.linea);else v.aviso('Esperando una posición GPS.')});

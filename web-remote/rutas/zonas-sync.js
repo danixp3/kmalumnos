@@ -130,6 +130,36 @@ const SyncZonas=(()=>{
       if(r.tipo!=='sesion'||!uuid(r.id)||!Number.isSafeInteger(r.alumno_id))continue;
       const retirada=r.deleted||r.retirada;
       const plan=ids.get(r.datos.plan)||r.datos.plan;
+      // Una fila de cobertura por zona compartida. Las primeras 24 posiciones
+      // identifican la sesión para contar una sola práctica en los solapes.
+      // Guardar primero las referencias permite reintentar una respuesta perdida.
+      const adicionales='otrasGPS:'+r.id;
+      // Antes de la v14 los recorridos adicionales se prometieron solo locales.
+      const otras=retirada?[]:(r.datos.zonasLocales||[]).filter(z=>Array.isArray(z.pasadas));
+      const anteriores=await db.leer('meta',adicionales)||{};
+      let nuevas=false;
+      const actuales=new Map();
+      for(const z of otras){
+        const id=ids.get(z.id)||z.id;
+        if(id===plan||!catalogo.some(c=>c.id===id)||!digest(id))continue;
+        actuales.set(id,z.cobertura);
+        if(!anteriores[id]){
+          anteriores[id]={id:r.id.slice(0,24)+(await hash(r.id+':'+id)).slice(0,12)};
+          nuevas=true;
+        }
+      }
+      if(Object.keys(anteriores).length){
+        if(nuevas)await db.poner('meta',adicionales,anteriores);
+        for(const [id,estado] of Object.entries(anteriores)){
+          const sello=retirada?'retirada':actuales.has(id)?r.updated_at:'vacia';
+          if(estado.sello===sello)continue;
+          const clave=await prefijo(db,r.alumno_id)+estado.id;
+          const valor=retirada?{deleted:true}:{plan:id,marcas:unir(actuales.get(id)||[])};
+          await peticion(db,{tipo:'guardar',clave,valor,alumno_id:r.alumno_id});
+          estado.sello=sello;
+          await db.poner('meta',adicionales,anteriores);
+        }
+      }
       if(!retirada&&(!catalogo.some(z=>z.id===plan)||!Array.isArray(r.datos.cobertura)))continue;
       const claveLocal='enviadoGPS:'+r.id;
       const anterior=await db.leer('meta',claveLocal);

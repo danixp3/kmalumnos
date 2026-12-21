@@ -7,7 +7,7 @@ async function abrirRutas(alumnoId,reservaId){
   if(!v)return;
   const {panel,q,boton}=v;
   const opciones=lista=>lista.map(z=>`<option>${esc(z)}</option>`).join('');
-  panel.innerHTML=`<div class="rt-row rt-modos"><button class="btn btn-outline rt-on" aria-pressed="true" id="rt-itinerario">Itinerario</button><button class="btn btn-outline" aria-pressed="false" id="rt-zonas">Zonas GPS</button><button class="btn btn-outline" aria-pressed="false" id="rt-avance">Progreso</button></div>
+  panel.innerHTML=`<div class="rt-row rt-modos"><button class="btn btn-outline rt-on" aria-pressed="true" id="rt-itinerario">Itinerario</button><button class="btn btn-outline" aria-pressed="false" id="rt-zonas">Zonas GPS</button><button class="btn btn-outline" aria-pressed="false" id="rt-avance">Mapa de progreso</button></div>
     <section id="rt-editor"><label>Alumno<select id="rt-alumno" ${reserva?'disabled':''}><option value="">Sin alumno · preparar plantilla</option>${alumnos.filter(a=>!a.anonimizado_en&&!a.deleted).map(a=>`<option value="${Number(a.id)}">${esc([a.nombre,a.apellidos,a.permiso].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>
     <div id="rt-prof"></div>
     <div class="rt-row"><label>Duración (min)<input type="number" id="rt-min" min="5" max="480" value="${Number(reserva?.duracion_min)||45}"></label>
@@ -31,7 +31,7 @@ async function abrirRutas(alumnoId,reservaId){
     <label><input id="rt-historica" type="checkbox" style="width:auto;min-height:auto"> Representa toda la zona seleccionada</label>
     <div id="rt-puntos"></div></details>
     <details open><summary>Historial y cobertura</summary><div id="rt-hist"></div></details></section><section id="rt-editor-zonas" hidden></section>`;
-  const editor=EditorZonas.crear(v,db,alumnos);
+  const editor=EditorZonas.crear(v,db,alumnos,{nombres:zonas});
   VistaRuta.descargas(v,db);
   const valor=id=>q('#rt-'+id).value.trim();
   const actual=()=>alumnos.find(a=>a.id===Number(valor('alumno')));

@@ -1,4 +1,4 @@
-// Solo lectura de las zonas del PC. El progreso vive en las sesiones del alumno.
+// En ruta se consultan las zonas del PC y del teléfono. Cada sesión aporta sus marcas.
 const ZonaMovil=(()=>{
   async function importar(contenido,db){
     const zona=ZonasGPS.validar(contenido);
@@ -155,5 +155,51 @@ const ZonaMovil=(()=>{
     }
     return {conducir,actualizar,revisar};
   }
-  return {importar,previa,mostrar,limpiar,crear};
+  // En práctica libre solo se mantienen en memoria los motores de las zonas
+  // próximas al coche. Reabrir la vista reconstruye el avance desde las lecturas.
+  function libre(v,zonas,sesiones,F){
+    const candidatas=zonas.map(z=>{
+      let o=180,s=90,e=-180,n=-90;
+      for(const via of z.datos.vias)for(const [x,y] of via.coords){
+        o=Math.min(o,x);s=Math.min(s,y);e=Math.max(e,x);n=Math.max(n,y);
+      }
+      return {z,cerca:([x,y])=>x>=o-.001&&x<=e+.001&&y>=s-.001&&y<=n+.001};
+    });
+    let activa=null,ultimo=0;
+    return lecturas=>{
+      const pos=lecturas.at(-1);
+      if(!pos||pos[3]>20)return '';
+      let ganadora=null;
+      for(const c of candidatas){
+        if(!c.cerca(pos)){c.motor=null;continue}
+        if(!c.motor){
+          c.motor=ZonasGPS.seguimiento(c.z.datos);
+          c.marcas=acumulado(c.motor,c.z.id,sesiones);
+          c.antes=c.motor.resumen(c.marcas).metros;
+          c.leidas=0;c.contacto=0;
+        }
+        for(let i=Math.max(1,c.leidas);i<lecturas.length;i++){
+          const a=lecturas[i-1],b=lecturas[i];
+          if(F.cortes?.some(t=>a[2]<t&&t<=b[2]))continue;
+          c.motor.paso(a,b,c.marcas,()=>{c.contacto=b[2]});
+        }
+        c.leidas=lecturas.length;
+        if(c.contacto&&pos[2]-c.contacto<15000&&(!ganadora||c.contacto>ganadora.contacto||
+          c.contacto===ganadora.contacto&&c===activa))ganadora=c;
+      }
+      if(!ganadora){
+        if(activa){limpiar(v);activa=null}
+        return '';
+      }
+      if(activa!==ganadora||ultimo!==ganadora.contacto){
+        if(activa!==ganadora)plano(v,ganadora.z.datos);
+        activa=ganadora;ultimo=activa.contacto;
+        const r=activa.motor.resumen(activa.marcas);
+        dibujar(v,r);
+        activa.texto=activa.z.datos.nombre+' · '+r.porcentaje+' % · +'+ZonasGPS.distancia(r.metros-activa.antes);
+      }
+      return activa.texto;
+    };
+  }
+  return {importar,previa,mostrar,limpiar,crear,libre};
 })();

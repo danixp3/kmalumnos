@@ -8,7 +8,7 @@ const cabeceras=JSON.parse(fs.readFileSync(path.join(raiz,'vercel.json'))).heade
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://localhost');
  const p=url.pathname==='/'?'/index.html':url.pathname;
- if(p==='/rutas/red-ourense.bin'||p==='/mapas/Ourense.aulamapa'||p==='/mapas/xinzo-ourense.bin'){
+ if(p==='/rutas/calles-barrios.bin'||p==='/rutas/red-ourense.bin'||p==='/mapas/Ourense.aulamapa'||p==='/mapas/xinzo-ourense.bin'){
    res.setHeader('Content-Type','application/octet-stream');
    return res.end(fs.readFileSync(path.join(raiz,p)));
  }
@@ -113,6 +113,7 @@ const server=http.createServer(async(req,res)=>{
      MapaRuta.crear=(...args)=>{const v=crear(...args);window.mapaPrueba=v.map;return v};
    });
    await p.getByText('Rutas y mapas',{exact:true}).click();
+   assert.ok(await p.evaluate(async()=>(await BarriosGPS.calles([-7.87,42.345,-7.86,42.35])).length>0));
    if(process.env.PROBAR_CIUDAD){
      await p.waitForFunction(()=>window.mapaPrueba?.loaded()&&mapaPrueba.queryRenderedFeatures({layers:['ciudad-vias']}).length>0);
      console.log('Calles sin conexión',await p.evaluate(()=>mapaPrueba.queryRenderedFeatures({layers:['ciudad-vias']}).length));

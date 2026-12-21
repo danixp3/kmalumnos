@@ -34,6 +34,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f});
    return r.abort();
  });
+ if(process.env.SOLO_PROGRESO){
+   await require('./prueba-progreso.cjs')(page,uid);assert.deepEqual(errores,[]);return;
+ }
  if(process.env.SOLO_ZONAS_SYNC){
    await require('./prueba-zonas-sync.cjs')(page,uid);assert.deepEqual(errores,[]);return;
  }
@@ -284,6 +287,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  }
  await require('./prueba-zonas.cjs').conducir(page,zonaGPS);
  await require('./prueba-zonas-sync.cjs')(page,uid);
+ await require('./prueba-progreso.cjs')(page,uid);
  assert.deepEqual(errores,[]);console.log('RUTAS UI OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
