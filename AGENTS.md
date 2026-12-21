@@ -107,11 +107,11 @@ HISTORIAL.md  → historial de tareas cerradas (leer solo si hace falta contexto
 - Fechas como strings `YYYY-MM-DD` sin zona horaria; Supabase/Vercel funcionan en UTC.
 
 ## Estado actual (solo el estado vivo — al cerrar tareas, resumir aquí y archivar el detalle en HISTORIAL.md)
-_Última actualización: 2026-12-22 (web v18 y Windows v1.44.0 preparadas). Consultar también HISTORIAL.md y los últimos commits._
+_Última actualización: 2026-12-22 (web v18 y Windows v1.44.0 publicadas). Consultar también HISTORIAL.md y los últimos commits._
 
-- **Zonas compartidas (2026-12-22).** El móvil puede compartir una zona guardada. Mapa de progreso recibe las zonas de la cuenta en Windows y móvil. Editor sin límite de 64 esquinas. Ver RUTAS.md.
+- **Zonas compartidas (2026-12-22, Windows v1.44.0 y web v18).** El móvil puede compartir una zona guardada. Mapa de progreso recibe las zonas de la cuenta en Windows y móvil. Editor sin límite de 64 esquinas. Actualización automática verificada. Ver RUTAS.md.
 
-- **Práctica en curso (2026-12-22, web v18 aprobada).** Mapa en directo bajo el cronómetro, ampliable. Zonas y maniobras sin recuadros. Pendiente prueba en teléfono físico.
+- **Práctica en curso (2026-12-22, web v18 publicada).** Mapa en directo bajo el cronómetro, ampliable. Zonas y maniobras sin recuadros. Pendiente prueba en teléfono físico.
 
 - **Recorridos anteriores (2026-12-21, web v17 publicada).** El mapa de progreso aprovecha el trazado local de prácticas anteriores a la zona. Estimaciones identificadas y sin envío a la nube. Ver RUTAS.md.
 
