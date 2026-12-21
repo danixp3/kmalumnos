@@ -13,14 +13,17 @@ const EditorZonas=(()=>{
   }
   function comprobar(ps){
     const lados=bordes(ps);
-    if(ps.length<3||ps.length>64)throw Error('Marca entre 3 y 64 esquinas');
+    if(ps.length<3)throw Error('Marca al menos 3 esquinas');
     let area=0;
     for(const [i,[a,b]] of lados.entries()){
       area+=a[0]*b[1]-b[0]*a[1];
       if(M.dist(a,b)<2)throw Error('Separa las esquinas al menos dos metros');
       for(let j=i+2;j<lados.length;j++){
         if(!i&&j===lados.length-1)continue;
-        if(cruce(a,b,...lados[j])!=null)throw Error('El contorno se cruza. Mueve las esquinas para corregirlo.');
+        const [c,d]=lados[j];
+        if(Math.max(a[0],b[0])<Math.min(c[0],d[0])||Math.min(a[0],b[0])>Math.max(c[0],d[0])||
+           Math.max(a[1],b[1])<Math.min(c[1],d[1])||Math.min(a[1],b[1])>Math.max(c[1],d[1]))continue;
+        if(cruce(a,b,c,d)!=null)throw Error('El contorno se cruza. Mueve las esquinas para corregirlo.');
       }
     }
     if(Math.abs(area)<1e-9)throw Error('Amplía el terreno');
@@ -28,6 +31,7 @@ const EditorZonas=(()=>{
   function dentro(p,lados){
     let si=false;
     for(const [a,b] of lados){
+      if(p[1]<Math.min(a[1],b[1])-.000001||p[1]>Math.max(a[1],b[1])+.000001)continue;
       if(M.segmento(p,a,b)<.01)return true;
       if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<a[0]+(p[1]-a[1])*(b[0]-a[0])/(b[1]-a[1]))si=!si;
     }
@@ -79,12 +83,7 @@ const EditorZonas=(()=>{
     if(puntos.length<3)throw Error('Dibuja el contorno manteniendo pulsado el ratón');
     let ps=puntos.slice();
     while(ps.length>3&&M.dist(ps[0],ps.at(-1))<Math.max(3,tolerancia*2))ps.pop();
-    let metros=Math.max(2,tolerancia);
-    let esquinas;
-    do{
-      esquinas=M.simplificar(ps,metros);
-      metros*=1.3;
-    }while(esquinas.length>64);
+    const esquinas=M.simplificar(ps,Math.max(2,tolerancia));
     comprobar(esquinas);
     return esquinas;
   }
@@ -93,7 +92,7 @@ const EditorZonas=(()=>{
     for(const z of guardadas||await db.leer('meta','zonasGPSMovil')||[]){
       const datos=Z.validar({tipo:'zonaGPS',version:1,nombre:z.nombre,vias:reunir(z.zona)});
       const id=await SyncZonas.version(z.id,datos);
-      registros.push({id,tipo:'zonaGPS',portatil:true,updated_at:z.fecha||'',contornos:z.zona.terrenos.map(t=>t.ps),datos:{...datos,idZona:id}});
+      registros.push({id,claveOrigen:'gps.z.'+z.id,tipo:'zonaGPS',portatil:true,updated_at:z.fecha||'',contornos:z.zona.terrenos.map(t=>t.ps),datos:{...datos,idZona:id}});
       for(const ant of z.anteriores||[])if(ant.id!==id)registros.push({...ant,archivada:true});
     }
     return registros;
@@ -117,6 +116,7 @@ const EditorZonas=(()=>{
       <div class="rt-row" id="zg-acciones"><button class="btn btn-outline" id="zg-cancelar">Cancelar</button><button class="btn btn-primary" id="zg-cerrar">Detectar calles</button></div>
       <div id="zg-resumen"></div>
       <div class="rt-row"><button class="btn btn-primary" id="zg-guardar">Guardar zona</button><button class="btn btn-outline" id="zg-exportar">Exportar copia</button></div>
+      <button class="btn btn-outline rt-item" id="zg-compartir" hidden>Compartir con la autoescuela</button>
       <p id="zg-sync">Al guardar, la zona aparecerá en el móvil de la misma cuenta.</p>
       <details id="zg-terrenos"><summary>Editar terrenos</summary><div></div></details>
       <details id="zg-detalle"><summary>Revisar calles</summary><div id="zg-calles"></div></details>`;
@@ -127,6 +127,8 @@ const EditorZonas=(()=>{
     const progreso=document.createElement('section');progreso.hidden=true;
     progreso.innerHTML=`<label>Alumno<select id="zg-alumno"><option value="">Selecciona un alumno</option></select></label>
       <label>Zona GPS<select id="zg-zona"></select></label>
+      <button class="btn btn-outline rt-item" id="zg-actualizar">Actualizar zonas</button>
+      <p id="zg-descarga" role="status"></p>
       <label>Mostrar<select id="zg-capa"><option value="progreso">Completado</option><option value="frecuencia">Frecuencia</option><option value="pendientes">Solo pendientes</option></select></label>
       <label id="zg-bordes" hidden><input type="checkbox" checked> Ver límites guardados aquí</label>
       <details id="zg-comparacion"><summary>Comparar con otro alumno</summary><select aria-label="Segundo alumno" id="zg-otro"></select><p id="zg-comparado"></p></details>
@@ -153,7 +155,7 @@ const EditorZonas=(()=>{
     }
     actualizarAlumnos(alumnos);
     if(movil){
-      q('#zg-sync').textContent='Edición local en este dispositivo. Las zonas del ordenador se consultan en Progreso.';
+      q('#zg-sync').textContent='Guarda una zona o elige una guardada para compartirla con otros dispositivos.';
       for(const campo of v.panel.querySelectorAll('select,input:not([type=checkbox])'))campo.classList.add('campo');
       for(const b of v.panel.querySelectorAll('.btn-outline,.btn-primary'))b.classList.add(b.classList.contains('btn-primary')?'btn-pri':'btn-sec');
     }
@@ -176,6 +178,37 @@ const EditorZonas=(()=>{
         el.textContent='Sincronizada con la cuenta. Disponible en el móvil al conectarse.';
       }catch{el.textContent='Guardada aquí. Envío al móvil pendiente, se reintentará automáticamente.'}
     }
+    const compartir=q('#zg-compartir'),mensaje=q('#zg-sync');
+    async function estadoEnvio(){
+      if(!movil)return;
+      const z=guardadas.find(g=>g.id===id);
+      compartir.hidden=true;
+      if(!z){
+        mensaje.textContent='Guarda una zona o elige una guardada para compartirla con otros dispositivos.';return;
+      }
+      const sello=z.sello||'inicial';
+      const enviada=await db.leer('meta','gps.z.'+z.id)===sello;
+      const pendiente=await db.leer('meta','compartirGPS:'+z.id)===sello;
+      if(z!==guardadas.find(g=>g.id===id)||!vigente())return;
+      compartir.hidden=enviada;
+      compartir.textContent=pendiente?'Reintentar envío':'Compartir con la autoescuela';
+      mensaje.textContent=enviada?'Zona compartida. Ya está disponible en los otros dispositivos.':
+        pendiente?'Envío pendiente. Se reintentará con conexión y la web abierta.':
+        'Zona guardada en este dispositivo. Al compartir se enviarán las calles y el progreso medido. El trazado GPS se queda aquí.';
+      botones();
+    }
+    boton('#zg-compartir',async()=>{
+      const z=guardadas.find(g=>g.id===id);
+      if(!movil||!vigente()||!z||ocupado||dibujando||cambios)return;
+      await db.poner('meta','compartirGPS:'+z.id,z.sello||'inicial');
+      mensaje.textContent='Compartiendo zona…';
+      let fallo;
+      try{await SyncZonas.publicar(db,reunir,true)}catch(e){fallo=e}
+      if(!vigente())return;
+      await estadoEnvio();
+      if(id===z.id&&fallo&&!compartir.hidden)mensaje.textContent=fallo.message+' · Envío pendiente.';
+      if(!fallo)RutaMovil.sincronizar();
+    });
     let turno=0,catalogo=[],ultimaVista=null;
     const rotulos=[];
     const porcentaje=r=>r.metros>0&&!r.porcentaje?'Menos del 1 %':r.porcentaje+' %';
@@ -288,6 +321,13 @@ const EditorZonas=(()=>{
       const actual=()=>turno===n&&vigente()&&v.d.open&&!progreso.hidden;
       if(encuadrar){limpiarAvance();v.aviso('')}
       if(!catalogo.some(z=>!z.archivada)||!aid){
+        const elegida=catalogo.find(z=>!z.archivada&&z.id===selector.value);
+        if(elegida){
+          const lineas=elegida.datos.vias.map(via=>via.coords);
+          v.lineas('zg-pendientes',lineas,'azul',4);v.encuadrar(lineas.flat());
+          v.info(elegida.datos.nombre+' · Selecciona un alumno para ver su progreso');
+          v.estado('Zona GPS');return;
+        }
         v.info(!catalogo.some(z=>!z.archivada)?'Guarda una zona primero':alumno.options[0].text);
         v.estado('Progreso');return;
       }
@@ -343,6 +383,7 @@ const EditorZonas=(()=>{
       q('#zg-atras').disabled=ocupado||!(dibujando?borrador:historial).length;
       q('#zg-guardar').disabled=q('#zg-exportar').disabled=ocupado||dibujando||!vias.length||!nombre.value.trim();
       q('#zg-guardar').disabled||=lista.disabled;
+      compartir.disabled=!!compartir.dataset.ocupado||ocupado||dibujando||cambios||!id;
       q('#zg-cancelar').disabled=ocupado;
       q('#zg-detalle').hidden=!vias.length||dibujando;
       q('#zg-terrenos').hidden=!zona.terrenos.length||dibujando;
@@ -378,7 +419,7 @@ const EditorZonas=(()=>{
     lienzo.onpointermove=e=>{
       if(gesto?.id!==e.pointerId)return;
       const p=muestra(e),ps=gesto.ps;
-      if(M.dist(ps.at(-1),p)<2||ps.length>=4096)return;
+      if(M.dist(ps.at(-1),p)<2)return;
       ps.push(p);v.lineas('zg-trazo',[ps],'fuerte',3);
     };
     lienzo.onpointerup=e=>{
@@ -392,7 +433,9 @@ const EditorZonas=(()=>{
     };
     lienzo.onlostpointercapture=()=>{if(gesto){gesto=null;pintar()}};
     function pintar(){
-      marcas.forEach(m=>m.remove());marcas=[];
+      // Reutilizar los tiradores al añadir o arrastrar esquinas en contornos grandes.
+      const visibles=panel.hidden||libre?0:borrador.length;
+      while(marcas.length>visibles)marcas.pop().remove();
       lienzo.hidden=panel.hidden||!dibujando||!libre;
       if(lienzo.hidden)gesto=null;
       if(panel.hidden)return;
@@ -400,10 +443,14 @@ const EditorZonas=(()=>{
       v.lineas('zg-limites',contornos,'fuerte',3,true);
       v.lineas('zg-vias',vias.map(c=>c.coords),'azul',4);
       v.lineas('zg-trazo',borrador.length>2?[borrador.concat([borrador[0]])]:[borrador],'fuerte',3);
-      if(!libre)borrador.forEach((p,i)=>marcas.push(v.marca(p,String(i+1),'Mover esquina','var(--rt-fuerte)',null,n=>{
-        if(!ocupado)borrador[i]=n;pintar();
-      })));
-      if(borrador.length>10)marcas.forEach(m=>m.getElement().classList.add('zg-vertice'));
+      if(!libre)borrador.forEach((p,i)=>{
+        if(!marcas[i])marcas.push(v.marca(p,String(i+1),'Mover esquina','var(--rt-fuerte)',null,n=>{
+          if(!ocupado)borrador[i]=n;pintar();
+        }));
+        const m=marcas[i];
+        if(m.punto!==p){m.setLngLat(p);m.punto=p}
+        m.getElement().classList.toggle('zg-vertice',borrador.length>10);
+      });
       const metros=vias.reduce((s,c)=>s+Z.longitud(c.coords),0);
       q('#zg-titulo').textContent=dibujando?'Delimitar terreno':'Ajustar calles';
       q('#zg-ayuda').textContent=dibujando?'Marca las esquinas en orden. Puedes arrastrarlas. Al detectar las calles se cerrará el contorno.':'En azul, los tramos incluidos. Pulsa una calle para añadirla o quitarla entre cruces, también fuera del terreno.';
@@ -463,7 +510,6 @@ const EditorZonas=(()=>{
       if(panel.hidden||ocupado||libre||q('#zg-guardar').dataset.ocupado)return;
       v.aviso('');
       if(dibujando){
-        if(borrador.length>=64)return v.aviso('Máximo de 64 esquinas');
         borrador.push(p);pintar();return;
       }
       const [x,y]=p;
@@ -510,6 +556,7 @@ const EditorZonas=(()=>{
       zona=z?.zona||vacia();nombre.value=z?.nombre||'';
       cambios=false;historial.length=0;borrador=[];dibujando=!z;editando=-1;
       v.aviso('');modo(false);actualizar();if(z)v.encuadrar(vias.flatMap(c=>c.coords));
+      estadoEnvio().catch(()=>v.aviso('No se pudo consultar el envío'));
     };
     // El diálogo de rutas está en la capa superior. Preguntar dentro del propio diálogo.
     const aviso=document.createElement('div');aviso.hidden=true;
@@ -606,7 +653,8 @@ const EditorZonas=(()=>{
       if(!id)lista.add(new Option(z.nombre,z.id));
       id=lista.value=z.id;lista.selectedOptions[0].textContent=z.nombre;
       cambios=false;aviso.hidden=true;v.info('Zona guardada en este equipo');v.aviso('');
-      q('#zg-sync').textContent=movil?'Zona guardada en este dispositivo.':'Enviando al móvil…';publicar();
+      if(movil)await estadoEnvio();
+      else{mensaje.textContent='Enviando al móvil…';publicar()}
     });
     boton('#zg-exportar',()=>{
       const z=datos(),a=document.createElement('a');
@@ -615,6 +663,39 @@ const EditorZonas=(()=>{
       v.info('Copia exportada');
     });
     v.d.addEventListener('rt-fin',botones);
+    let lectura=0;
+    async function mostrarCatalogo(inicio=false){
+      const actual=++lectura;
+      await carga;
+      const zonas=leerZonas?await leerZonas():
+        SyncZonas.combinar(await locales(db,guardadas),await SyncZonas.vigentes(db));
+      if(actual!==lectura||progreso.hidden||!vigente()||!v.d.open)return;
+      if(inicio||cargandoProgreso)alumno.value=q('#rt-alumno')?.value||alumno.value;
+      cargandoProgreso=false;
+      catalogo=zonas;
+      const anterior=selector.value,activas=catalogo.filter(z=>!z.archivada);
+      selector.replaceChildren(new Option('Todas las zonas',''),...activas.map(z=>new Option(z.datos.nombre,z.id)));
+      selector.value=activas.some(z=>z.id===anterior)?anterior:'';
+      refrescar();
+    }
+    const descarga=q('#zg-descarga');
+    async function descargarZonas(){
+      if(!vigente()||progreso.hidden)return;
+      descarga.textContent='Buscando zonas compartidas…';
+      try{
+        const nuevas=await SyncZonas.catalogo(db,movil?undefined:SyncZonas.enviar);
+        if(!vigente()||progreso.hidden)return;
+        if(nuevas)await mostrarCatalogo();
+        const n=(await SyncZonas.vigentes(db)).filter(z=>!z.archivada).length;
+        descarga.textContent=n===1?'1 zona de la autoescuela disponible.':n+' zonas de la autoescuela disponibles.';
+      }catch{descarga.textContent='Sin actualizar. Puedes usar las zonas guardadas aquí.'}
+    }
+    boton('#zg-actualizar',descargarZonas);
+    v.d.addEventListener('zonas-gps',()=>{
+      if(!vigente())return;
+      if(!progreso.hidden)mostrarCatalogo().then(()=>{descarga.textContent='Zonas actualizadas.'}).catch(()=>{});
+      if(!panel.hidden)estadoEnvio().catch(()=>{});
+    });
     function cambiar(si){
       if(ocupado)return;
       turno++;limpiarAvance();
@@ -628,18 +709,7 @@ const EditorZonas=(()=>{
       if(!si)v.estado('Solo local');
       if(!panel.hidden){v.estado('Zonas GPS');publicar()}
       cargandoProgreso=!progreso.hidden;
-      if(cargandoProgreso)carga.then(async()=>{
-        const t=turno;
-        const actuales=await (leerZonas?leerZonas():locales(db,guardadas));
-        if(t!==turno||progreso.hidden||!vigente())return;
-        cargandoProgreso=false;
-        catalogo=actuales;
-        alumno.value=q('#rt-alumno')?.value||alumno.value;
-        const anterior=selector.value;
-        selector.replaceChildren(new Option('Todas las zonas',''),...catalogo.filter(z=>!z.archivada).map(z=>new Option(z.datos.nombre,z.id)));
-        selector.value=catalogo.some(z=>!z.archivada&&z.id===anterior)?anterior:'';
-        refrescar();
-      }).catch(()=>v.aviso('No se pudieron leer las zonas.'));
+      if(cargandoProgreso)mostrarCatalogo(true).then(descargarZonas).catch(()=>v.aviso('No se pudieron leer las zonas.'));
     }
     return {activo,cambiar,click,actualizarAlumnos};
   }

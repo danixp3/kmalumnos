@@ -12,6 +12,7 @@ module.exports=async function probar(page,uid){
       nube.set(op.clave,{clave:op.clave,valor:op.valor,updated_at:new Date().toISOString()});
       return [];
     }
+    if(op.tipo==='zona')return [nube.get(op.clave)].filter(Boolean);
     return [...nube.values()].filter(r=>r.clave.startsWith(op.prefijo));
   });
   const abrirPC=async()=>{
@@ -54,10 +55,15 @@ module.exports=async function probar(page,uid){
     const req=r.request(),url=new URL(req.url()),q=url.searchParams;
     if(req.method()==='POST'){
       const {clave,valor,empresa_id,updated_at}=req.postDataJSON();
-      assert.equal(req.postDataJSON().alumno_id,1);
       assert.equal(empresa_id,uid);
-      assert.deepEqual(Object.keys(valor).sort(),['marcas','plan']);
-      nube.set(clave,{clave,valor,updated_at});
+      if(clave.startsWith('gps.z.')){
+        assert.equal(req.postDataJSON().alumno_id,undefined);
+        assert.deepEqual(Object.keys(valor).sort(),['entorno','nombre','tipo','version','vias']);
+      }else{
+        assert.equal(req.postDataJSON().alumno_id,1);
+        assert.deepEqual(Object.keys(valor).sort(),['marcas','plan']);
+      }
+      nube.set(clave,{clave,valor,updated_at:updated_at||new Date().toISOString()});
       return r.fulfill({status:201,body:''});
     }
     assert.equal(q.get('empresa_id'),'eq.'+uid);
@@ -69,7 +75,7 @@ module.exports=async function probar(page,uid){
   await page.evaluate(async uid=>{
     const token='x.'+btoa(JSON.stringify({sub:uid}))+'.x';
     localStorage.setItem('km_sesion',JSON.stringify({user:{id:uid},refresh_token:'prueba',access_token:token,expires_at:Math.floor(Date.now()/1000)+3600}));
-    S.perfil={id:1,nombre:'Docente'};S.alumnos=[{id:1,nombre:'Prueba',permiso:'B'}];
+    S.perfil={id:1,nombre:'Docente'};S.alumnos=[{id:1,nombre:'Prueba',permiso:'B',profesor_id:1}];
     S.vehiculos=[{id:2,nombre:'Coche',matricula:'Prueba'}];S.fecha=S.hoy=fechaLocal();
     await RutaMovil.comprobarPerfil();RutaMovil.alternar();cerrarHoja();
     document.getElementById('app').hidden=false;
@@ -100,11 +106,61 @@ module.exports=async function probar(page,uid){
   await page.evaluate(()=>window.dispatchEvent(new Event('online')));
   for(let i=0;i<60&&nube.size<2;i++)await page.waitForTimeout(100);
   assert.equal(nube.size,2);
+  // Diseño previo del móvil. Compartirlo sin volver a dibujar, incluso sin red.
+  await page.evaluate(async()=>{
+    const db=DatosRuta.para(cuentaActual());
+    const ps=Array.from({length:120},(_,i)=>[-7.863+.0015*Math.cos(i*Math.PI/60),42.336+.001*Math.sin(i*Math.PI/60)]);
+    const calles=[{id:42,nombre:'Otra calle',coords:[[-7.866,42.3355],[-7.860,42.3355]]}];
+    await db.poner('meta','zonasGPSMovil',[{id:crypto.randomUUID(),sello:crypto.randomUUID(),nombre:'Desde el teléfono',
+      zona:{terrenos:[{ps,calles}],extras:[],omitidas:[]}}]);
+    S.flujo=null;S.iniciar=null;
+    await RutaMovil.abrir();
+  });
+  await page.click('#rt-mapa-progreso');await page.click('#rt-zonas');
+  await page.selectOption('#zg-lista',{label:'Desde el teléfono'});
+  assert.equal(nube.size,2);
+  red=false;
+  await page.click('#zg-compartir');
+  await page.waitForFunction(()=>document.querySelector('#zg-sync').textContent.includes('pendiente'));
+  assert.equal(nube.size,2);
+  red=true;
+  await page.evaluate(()=>RutaMovil.sincronizar());
+  await page.waitForFunction(()=>document.querySelector('#zg-sync').textContent.includes('Zona compartida'));
+  assert.equal(nube.size,3);
+  await page.click('#rt-avance');
+  await page.waitForFunction(()=>document.querySelector('#zg-zona').options.length===3);
+  assert.equal(await page.locator('#zg-zona option').filter({hasText:'Desde el teléfono'}).count(),1);
   await abrirPC();await page.click('#rt-avance');
+  await page.waitForFunction(()=>document.querySelector('#zg-zona').options.length===3);
+  await page.selectOption('#zg-zona',{label:'Desde el teléfono'});
+  await page.waitForFunction(()=>document.querySelector('#zg-resultado').textContent.startsWith('0 %'));
+  await page.selectOption('#zg-zona',{label:'Barrio'});
+  await page.waitForFunction(n=>parseInt(document.querySelector('#zg-resultado').textContent)===n,pct);
   await page.getByText('Sincronizado',{exact:true}).waitFor();
   assert.equal(parseInt(await page.textContent('#zg-resultado')),pct);
   if(process.env.CAPTURA_RUTAS){await page.waitForTimeout(600);await page.screenshot({path:process.env.CAPTURA_RUTAS+'progreso.png'})}
   await page.selectOption('#zg-alumno','2');
   await page.waitForFunction(()=>document.querySelector('#zg-resultado')?.textContent.startsWith('0 %'));
+  red=false;
+  await abrirPC();await page.click('#rt-avance');
+  await page.waitForFunction(()=>document.querySelector('#zg-descarga').textContent.includes('Sin actualizar'));
+  assert.equal(await page.locator('#zg-zona option').count(),3);
+  // Crear un contorno grande con clics en el PC y recuperar sus 128 tiradores.
+  await page.click('#rt-zonas');await page.fill('#zg-nombre','Contorno grande');
+  await page.evaluate(real=>{
+    for(let i=0;i<128;i++){
+      const a=i*Math.PI/64;
+      vista.map.fire('click',{originalEvent:{target:vista.map.getCanvas()},
+        lngLat:new maplibregl.LngLat((real?-7.867:-7.863)+.0015*Math.cos(a),(real?42.33754:42.336)+.001*Math.sin(a))});
+    }
+  },real);
+  assert.equal(await page.locator('.zg-vertice').count(),128);
+  await page.click('#zg-cerrar');await page.click('#zg-guardar');
+  await page.selectOption('#zg-lista','');
+  await page.selectOption('#zg-lista',{label:'Contorno grande'});
+  await page.click('#zg-terrenos summary');
+  await page.locator('#zg-terrenos .rt-row button').first().click();
+  assert.equal(await page.locator('.zg-vertice').count(),128);
+  console.log('MÓVIL → PC OK · envío pendiente, copia única, sin red y 128 esquinas');
   console.log('MANO ALZADA Y SINCRONIZACIÓN OK',pct+' %');
 };

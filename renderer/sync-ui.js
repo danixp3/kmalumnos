@@ -116,6 +116,7 @@ function hayAlgoEditandose() {
 
 // Para main.js (instalar una versión nueva sola solo si nadie está a medias de nada)
 function appOcupada() {
+  if (document.querySelector('dialog.rt[open]')) return true;
   if (document.querySelector('.overlay.open:not(.cerrando):not(#modal-actualizacion)')) return true;
   if (typeof pmSucio !== 'undefined' && pmSucio) return true;
   if (typeof fdEditando !== 'undefined' && fdEditando) return true;

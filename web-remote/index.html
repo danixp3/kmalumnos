@@ -250,23 +250,22 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
   .chip-marca-texto { display: grid; gap: 2px; line-height: 1.12; }
   .chip-marca small { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
   .marcas-seccion {
-    --marcas-fondo: var(--card); --marcas-borde: var(--line); --marcas-sec: var(--muted); --marcas-pista: var(--soft);
-    margin-top: 10px; border: 1px solid var(--marcas-borde); border-radius: 14px; background: var(--marcas-fondo);
+    --marcas-sec: var(--muted); --marcas-pista: var(--line);
+    margin-top: 4px;
   }
   .oscuro .marcas-seccion {
-    --marcas-fondo: color-mix(in srgb, var(--sobre-oscura) 4%, transparent);
-    --marcas-borde: color-mix(in srgb, var(--sobre-oscura) 15%, transparent);
     --marcas-sec: color-mix(in srgb, var(--sobre-oscura) 75%, transparent);
     --marcas-pista: color-mix(in srgb, var(--sobre-oscura) 12%, transparent);
   }
   .marcas-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .marcas-pliegue, .marcas-switch { display: flex; align-items: center; min-height: 48px; border: 0; background: none; }
-  .marcas-pliegue { gap: 7px; padding: 8px 6px 8px 10px; text-align: left; font-size: 16px; font-weight: 700; line-height: 1.1; }
-  .marcas-pliegue > svg { color: var(--marcas-sec); }
+  .marcas-pliegue { gap: 7px; padding: 8px 4px 8px 0; text-align: left; font-size: 16px; font-weight: 700; line-height: 1.1; }
+  .marcas-pliegue > svg { color: var(--marcas-sec); flex: none; }
+  .oscuro .marcas-pliegue > svg { color: var(--amber); }
   .marcas-pliegue[aria-expanded="true"] > svg { transform: rotate(90deg); }
   .marcas-pliegue small { display: block; margin-top: 3px; color: var(--marcas-sec); font-size: 12.5px; font-weight: 500; }
   .marcas-pliegue small:empty { display: none; }
-  .marcas-switch { gap: 7px; padding: 6px 10px 6px 6px; color: var(--marcas-sec); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .marcas-switch { gap: 7px; padding: 6px 0 6px 6px; color: var(--marcas-sec); font-size: 14px; font-weight: 600; white-space: nowrap; }
   .marcas-switch i {
     position: relative; flex: none; width: 32px; height: 18px; border: 1px solid var(--marcas-sec); border-radius: 999px;
     background: var(--marcas-pista);
@@ -280,7 +279,7 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
   .fila.marcas-switch > div { flex:1; min-width:0; }
   .fila.marcas-switch .fila-sub { font-weight:400; }
   .hoja-tit h3, .hoja-scroll .fila-sub, .ahora-nom { overflow-wrap:anywhere; }
-  .marcas-opciones { padding: 10px; border-top: 1px solid var(--marcas-borde); }
+  .marcas-opciones { padding: 4px 0 12px; }
   .marcas-seccion:not(.con-historial) [data-marca-campo] { display: none; }
   .seg3 { display: flex; padding: 4px; background: var(--soft); border-radius: 14px; gap: 2px; }
   .seg3 button { flex: 1; height: 44px; border: none; border-radius: 10px; background: transparent; font-size: 16.5px; font-weight: 600; color: var(--muted-2); }
@@ -380,7 +379,15 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
   .curso-nav .cab-atras { min-width: 44px; height: 44px; color: inherit; }
   .curso-nav .curso-hoy { width: auto; gap: 5px; padding: 0 10px; font-size: 16px; font-weight: 600; }
   .crono { font-family: var(--font-display); font-size: min(27vw,116px); font-weight: 700; line-height: .95; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 8px; margin: 18px 0 12px; flex-wrap:wrap; }
-  #v-curso .modo-conduccion { margin: 0 0 14px; color:var(--sobre-oscura); background:var(--curso-bg); border-color:#4A4E58; }
+  #v-curso.con-mapa .cab { margin-bottom: 6px; }
+  #v-curso.con-mapa .crono { font-size: min(21vw, 9.5dvh, 94px); margin: 10px 0; }
+  #v-curso.con-mapa .crono small { font-size: min(7vw, 30px); }
+  #v-curso.con-mapa .barra-tiempo { height: 6px; }
+  .curso-mapa { margin: 16px 0 4px; }
+  .curso-mapa > .espera-mapa { display: grid; place-items: center; min-height: clamp(200px, 30dvh, 360px); }
+  .curso-coche { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; flex-wrap: wrap; overflow-wrap: anywhere; }
+  .curso-coche b { font: 600 16px var(--font-mono); color: var(--sobre-oscura); margin-left: 6px; }
+  #v-curso.con-mapa .dash-btn { margin-top: 2px; border: 0; justify-content: flex-start; font-size: 16px; color: var(--amber); }
   .crono small { font-size: min(7.5vw,34px); white-space:nowrap; color: #A3A6AE; font-weight: 600; }
   .crono.pasado { color: var(--amber); }
   .crono.pausado, .crono.pausado small { color: #A3A6AE; }
@@ -727,24 +734,24 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
 <div id="estado-red" hidden role="status" onclick="hojaPendientes()"></div>
 <div id="toast" hidden></div>
 
-<link rel="stylesheet" href="rutas/maplibre-gl.css?v=17"><link rel="stylesheet" href="rutas/rutas.css?v=17">
-<script src="rutas/config.js?v=17"></script>
-<script src="rutas/motor.js?v=17"></script>
-<script src="rutas/zonas.js?v=17"></script>
-<script src="rutas/zonas-sync.js?v=17"></script>
-<script src="rutas/datos.js?v=17"></script>
-<script src="rutas/red-cortes.js?v=17"></script>
-<script src="rutas/cortes.js?v=17"></script>
-<script src="rutas/trayectos.js?v=17"></script>
-<script src="rutas/ciudades.js?v=17"></script>
-<script src="rutas/mapa.js?v=17"></script>
-<script src="rutas/interfaz.js?v=17"></script>
-<script src="rutas/conduccion.js?v=17"></script>
-<script src="rutas/barrios.js?v=17"></script>
-<script src="rutas/progreso.js?v=17"></script>
-<script src="rutas/editor-zonas.js?v=17"></script>
-<script src="rutas/zonas-movil.js?v=17"></script>
-<script src="rutas/movil.js?v=17"></script>
+<link rel="stylesheet" href="rutas/maplibre-gl.css?v=18"><link rel="stylesheet" href="rutas/rutas.css?v=18">
+<script src="rutas/config.js?v=18"></script>
+<script src="rutas/motor.js?v=18"></script>
+<script src="rutas/zonas.js?v=18"></script>
+<script src="rutas/zonas-sync.js?v=18"></script>
+<script src="rutas/datos.js?v=18"></script>
+<script src="rutas/red-cortes.js?v=18"></script>
+<script src="rutas/cortes.js?v=18"></script>
+<script src="rutas/trayectos.js?v=18"></script>
+<script src="rutas/ciudades.js?v=18"></script>
+<script src="rutas/mapa.js?v=18"></script>
+<script src="rutas/interfaz.js?v=18"></script>
+<script src="rutas/conduccion.js?v=18"></script>
+<script src="rutas/barrios.js?v=18"></script>
+<script src="rutas/progreso.js?v=18"></script>
+<script src="rutas/editor-zonas.js?v=18"></script>
+<script src="rutas/zonas-movil.js?v=18"></script>
+<script src="rutas/movil.js?v=18"></script>
 <script src="/offline.js"></script>
 <script>
 'use strict';
@@ -1506,6 +1513,11 @@ function setTema(oscuro) {
 const VISTAS_TAB = { hoy: 'hoy', alumnos: 'alumnos', historial: 'historial' };
 function go(vista, opciones = {}) {
   const cambiaVista = S.vista !== vista;
+  if (cambiaVista && S.vista === 'curso') {
+    const mapa = document.querySelector('#v-curso .curso-mapa');
+    mapa?.querySelector('dialog.rt')?.close();
+    mapa?.remove();
+  }
   if (vista==='hoy' && cambiaVista) RutaMovil.sincronizar();
   if (vista==='curso' && cambiaVista && S.flujo?.gpsId) RutaMovil.reanudar(S.flujo);
   if (cambiaVista) pararTimer();
@@ -1518,6 +1530,7 @@ function go(vista, opciones = {}) {
   setTema(vista === 'curso');
   window.scrollTo(0, 0);
   const vistaEl = document.getElementById('v-' + vista);
+  if (vista === 'curso' && cambiaVista) vistaEl.scrollTop = 0;
   if (vistaEl) { vistaEl.classList.add('entrando'); clearTimeout(vistaEl._entrandoT); vistaEl._entrandoT = setTimeout(() => vistaEl.classList.remove('entrando'), 900); }
   const render = { hoy: renderHoy, iniciar: renderIniciar, curso: renderCurso, kmfinal: renderKmFinal, firma: renderFirma, alumnos: renderAlumnos, ficha: renderFicha, nuevo: renderNuevo, historial: renderHistorial, anotar: renderAnotar, examenes: renderExamenes, examen: renderExamen, mifirma: renderMiFirma }[vista];
   if (render) render(opciones);
@@ -2998,21 +3011,27 @@ function tiempoTxt(seg) { const m = Math.floor(seg / 60), s = seg % 60; return S
 const tiempoPractica = F => tiempoTxt(Math.floor(msEfectivos(F) / 1000));
 function renderCurso() {
   const F = S.flujo; if (!F || !(F.practica_id || F.local)) { go('hoy'); return; }
-  if(RutaMovil.visible()&&F.gpsId)queueMicrotask(Conduccion.estado);
+  const curso = document.getElementById('v-curso');
+  const conMapa = !!(RutaMovil.visible() && F.gpsId && F.gpsCuenta === cuentaActual() && !F.cancelada && !F.cerrada);
+  const anterior = curso.querySelector('.curso-mapa');
+  const conservarMapa = conMapa && anterior?.flujo === F;
+  if (!conservarMapa) anterior?.querySelector('dialog.rt')?.close();
+  curso.classList.toggle('con-mapa', conMapa);
   const dur = F.duracion_min || 45;
   const enPausa = !!F.pausada_ms;
-  document.getElementById('v-curso').innerHTML = `
+  curso.innerHTML = `
     <div class="cab">${enPausa ? `<span class="curso-et pausa">${ic('pausa', 14)} EN PAUSA</span>` : '<span class="curso-et"><span class="pill-dot"></span>EN CURSO</span>'}
       <div class="curso-nav"><button class="cab-atras curso-hoy" onclick="go('hoy')">${ic('chevIzq', 18)} Hoy</button><button class="cab-atras" onclick="menuCurso()" aria-label="Más opciones">${ic('menu', 26)}</button></div></div>
     ${F.cancelada ? `<button class="msg msg-err" style="width:100%;text-align:left;margin:10px 0 0" onclick="hojaClaseCancelada()">${ic('aviso', 20)}<span><b>Otro teléfono canceló esta clase.</b> Toca para guardarla igualmente o descartarla.</span></button>` : ''}
     <div class="ahora-quien" style="margin-top:6px"><span class="ini" style="background:#2A2D35;color:#F3F2EE;width:54px;height:54px">${esc(iniciales(F.alumno_nombre))}</span><div><div class="ahora-nom">${esc(F.alumno_nombre)}</div><div class="ahora-sub">${esc(claseTxt(F))}${F.zonas && F.zonas.length ? ' · ' + esc(zonasTxt(F.zonas)) : ''}</div></div></div>
     <div class="crono ${enPausa ? 'pausado' : ''}" id="crono" data-onda><span id="crono-t">00:00</span><small>/ ${tiempoTxt(dur * 60)}</small></div>
-    ${RutaMovil.visible()&&F.gpsId?'<button class="btn btn-sec modo-conduccion" onclick="RutaMovil.abrir(S.flujo)">Modo conducción</button>':''}
     <div class="barra-tiempo"><i id="barra-t" style="width:0%"></i></div>
     <div class="curso-horas"><span>Empezó a las <b>${esc(F.hora_inicio)}</b></span><span>Termina a las <b id="fin-previsto">${esc(horaFinPrevista(F))}</b></span></div>
     ${enPausa ? `<div class="pausa-lin">${ic('pausa', 16)} En pausa desde las ${esc(hhmm(new Date(F.pausada_ms)))}: el tiempo no corre</div>` : (F.pausa_ms ? `<div class="pausa-lin">${ic('reloj', 16)} ${Math.round(F.pausa_ms / 60000)} min en pausa: la hora de fin se ha corrido</div>` : '')}
-    <div class="mini2"><div class="mini"><span class="etq2">KM INICIAL</span><span class="val">${miles(F.km_inicial)}</span></div>
-      <div class="mini"><span class="etq2">VEHÍCULO</span><span>${placa(F.matricula) || esc(F.vehiculo_nombre)}</span></div></div>
+    ${conMapa ? `<div class="curso-mapa"><span class="espera-mapa">Cargando mapa…</span></div>
+      <div class="curso-coche"><span class="ahora-sub">Km inicial <b>${miles(F.km_inicial)}</b></span>${placa(F.matricula) || esc(F.vehiculo_nombre)}</div>`
+    : `<div class="mini2"><div class="mini"><span class="etq2">KM INICIAL</span><span class="val">${miles(F.km_inicial)}</span></div>
+      <div class="mini"><span class="etq2">VEHÍCULO</span><span>${placa(F.matricula) || esc(F.vehiculo_nombre)}</span></div></div>`}
     ${panelMarcas(F, 'zonas', zonasCurso(), i => `toggleZonaCurso(${i},this)`)}
     ${panelMarcas(F, 'trabajado', TRABAJADO, i => `toggleTrabajado(TRABAJADO[${i}],this)`)}
     <button class="dash-btn" id="btn-obs" onclick="abrirObservacion()">${ic('lapiz', 18)} ${F.observacion ? 'Editar observación' : 'Añadir observación'}</button>
@@ -3021,6 +3040,14 @@ function renderCurso() {
   document.getElementById('barra-curso').innerHTML = `<div class="acciones-curso">${enPausa
       ? `<button class="btn btn-pri btn-lg" onclick="reanudarPractica()">${ic('play', 18)} Reanudar</button><button class="btn btn-lg btn-sec-osc" onclick="abrirKmFinal()">${ic('stop', 16)} Finalizar</button>`
       : `<button class="btn btn-lg btn-pausa" onclick="pausarPractica()" aria-label="Pausar la práctica">${ic('pausa', 18)} Pausar</button><button class="btn btn-pri btn-lg" onclick="abrirKmFinal()">${ic('stop', 16)} Finalizar práctica</button>`}</div>`;
+  if (conMapa) {
+    const hueco = curso.querySelector('.curso-mapa');
+    if (conservarMapa) hueco.replaceWith(anterior);
+    else {
+      hueco.flujo = F;
+      RutaMovil.integrar(F, hueco);
+    }
+  }
   pintarMarcasAnteriores();
   pararTimer(); tickCrono();
   S.timer = setInterval(tickCrono, 1000);

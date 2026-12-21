@@ -1,5 +1,5 @@
 const VistaRuta=(()=>{
-  function ventana(titulo,db) {
+  function ventana(titulo,db,contenedor=null) {
     document.querySelector('dialog.rt')?.close();
     const escritorio=!!window.api?.cuentaRutas;
     const d=document.createElement('dialog');d.className=escritorio?'rt modal':'rt hoja';
@@ -7,7 +7,15 @@ const VistaRuta=(()=>{
     d.innerHTML=`<div class="rt-cab"> ${escritorio?'<span class="modal-header-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="18" r="3"/><circle cx="18" cy="6" r="3"/><path d="M9 18h8a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h8"/></svg></span>':''}<strong id="rt-titulo">${titulo}</strong><small class="pill"></small><button class="btn ${escritorio?'btn-outline btn-sm':'btn-sec btn-peq'}">Cerrar</button></div>
       <div class="rt-body"><div class="rt-panel"></div><div class="rt-mapa"><div class="rt-lienzo"></div>
       <div class="rt-info"><span></span><span class="rt-aviso"></span></div></div></div>`;
-    document.body.append(d);d.tabIndex=-1;d.showModal();d.focus({preventScroll:true});
+    if(contenedor){
+      // Mismo visor, en el flujo de la práctica y sin capturar el foco del cronómetro.
+      d.classList.add('rt-integrado');
+      d.setAttribute('role','region');
+      d.open=true;
+      contenedor.replaceChildren(d);
+    }else{
+      document.body.append(d);d.tabIndex=-1;d.showModal();d.focus({preventScroll:true});
+    }
     const q=s=>d.querySelector(s), panel=q('.rt-panel');
     q('.rt-cab button').onclick=()=>d.close();
     const info=t=>{const el=q('.rt-info span');el.classList.toggle('rt-cifras',/^\d/.test(t));el.textContent=t};

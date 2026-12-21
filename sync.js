@@ -3602,6 +3602,10 @@ async function intercambioZonas(uid,op){
     const z=op.valor;
     if(!z||!Array.isArray(z.vias)||!Array.isArray(z.entorno)||JSON.stringify(z).length>3500000)throw Error('Zona demasiado grande');
     r=await tabla().upsert({empresa_id:uid,clave:op.clave,valor:z,updated_at:new Date().toISOString()},{onConflict:'empresa_id,clave'});
+  }else if(op.tipo==='indice'&&op.prefijo==='gps.z.'&&Number.isSafeInteger(op.desde)&&op.desde>=0){
+    r=await tabla().select('clave,updated_at').eq('empresa_id',uid).like('clave','gps.z.%').order('clave').range(op.desde,op.desde+49);
+  }else if(op.tipo==='zona'&&zona.test(op.clave)){
+    r=await tabla().select('clave,valor,updated_at').eq('empresa_id',uid).eq('clave',op.clave);
   }else if(op.tipo==='retirar'&&avance.test(op.clave)){
     r=await tabla().update({valor:{deleted:true},updated_at:new Date().toISOString()}).eq('empresa_id',uid).eq('clave',op.clave);
   }else if(op.tipo==='listar'&&/^gps\.p\.[a-f0-9]{64}\.$/.test(op.prefijo)&&Number.isSafeInteger(op.desde)&&op.desde>=0){

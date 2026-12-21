@@ -26,35 +26,41 @@ const SyncZonas=(()=>{
   }
   // No reescribir los diseños del editor al confirmar una subida: pueden haberse editado.
   const enviando=new Map();
-  function publicar(db,reunir){
-    if(!window.api?.syncZonas||db.cuenta==='local')return Promise.resolve(false);
-    if(enviando.has(db.cuenta))return enviando.get(db.cuenta).then(()=>publicar(db,reunir));
+  function publicar(db,reunir,desdeMovil=false){
+    if((!desdeMovil&&!window.api?.syncZonas)||db.cuenta==='local')return Promise.resolve(false);
+    if(enviando.has(db.cuenta))return enviando.get(db.cuenta).catch(()=>{}).then(()=>publicar(db,reunir,desdeMovil));
     const tarea=(async()=>{
-      const zonas=await db.leer('meta','zonasGPS')||[];
+      const zonas=await db.leer('meta',desdeMovil?'zonasGPSMovil':'zonasGPS')||[];
+      let fallo;
       for(const z of zonas){
         const clave='gps.z.'+z.id;
         const sello=z.sello||'inicial';
+        // En el teléfono solo se sube la versión que se ha pedido compartir.
+        if(desdeMovil&&await db.leer('meta','compartirGPS:'+z.id)!==sello)continue;
         if(await db.leer('meta',clave)===sello)continue;
-        const vias=reunir(z.zona);
-        const zona=ZonasGPS.validar({tipo:'zonaGPS',version:1,nombre:z.nombre,vias});
-        // Un plano de referencia alrededor de cada terreno, sin descargar el mapa en el móvil.
-        const entorno=new Map();
-        const cuadros=[...z.zona.terrenos.map(t=>t.ps),...z.zona.extras.map(t=>t.coords)];
-        for(const ps of cuadros.slice(0,40)){
-          const x=ps.map(p=>p[0]),y=ps.map(p=>p[1]);
-          const b=[Math.min(...x)-.003,Math.min(...y)-.002,Math.max(...x)+.003,Math.max(...y)+.002];
-          try{
-            for(const c of await window.api.callesZona(b)){
-              if(entorno.size>=2500)break;
-              if(!entorno.has(c.id))entorno.set(c.id,MotorRuta.simplificar(c.coords,3));
-            }
-          }catch{/* La geometría guardada sigue sirviendo sin el índice local. */}
-        }
-        const valor={...zona,entorno:[...entorno.values()]};
-        if(JSON.stringify(valor).length>3400000)valor.entorno=[];
-        await enviar(db,{tipo:'guardar',clave,valor});
-        await db.poner('meta',clave,sello);
+        try{
+          const vias=reunir(z.zona);
+          const zona=ZonasGPS.validar({tipo:'zonaGPS',version:1,nombre:z.nombre,vias});
+          // Un plano de referencia alrededor de cada terreno, sin descargar el mapa en el móvil.
+          const entorno=new Map();
+          const cuadros=[...z.zona.terrenos.map(t=>t.ps),...z.zona.extras.map(t=>t.coords)];
+          for(const ps of cuadros.slice(0,40)){
+            const x=ps.map(p=>p[0]),y=ps.map(p=>p[1]);
+            const b=[Math.min(...x)-.003,Math.min(...y)-.002,Math.max(...x)+.003,Math.max(...y)+.002];
+            try{
+              for(const c of await (desdeMovil?BarriosGPS.calles(b):window.api.callesZona(b))){
+                if(entorno.size>=2500)break;
+                if(!entorno.has(c.id))entorno.set(c.id,MotorRuta.simplificar(c.coords,3));
+              }
+            }catch{/* La geometría guardada sigue sirviendo sin el índice local. */}
+          }
+          const valor={...zona,entorno:[...entorno.values()]};
+          if(JSON.stringify(valor).length>3400000)valor.entorno=[];
+          await (desdeMovil?movil:enviar)(db,{tipo:'guardar',clave,valor});
+          await db.poner('meta',clave,sello);
+        }catch(e){fallo=e}
       }
+      if(fallo)throw fallo;
       return true;
     })().finally(()=>enviando.delete(db.cuenta));
     enviando.set(db.cuenta,tarea);return tarea;
@@ -79,7 +85,7 @@ const SyncZonas=(()=>{
       url.searchParams.set('offset',String(op.desde||0));url.searchParams.set('limit','50');
     }
     const r=await fetch(url,opts);
-    if(!r.ok||cuentaActual()!==db.cuenta)throw Error('Intercambio pendiente');
+    if(!r.ok||cuentaActual()!==db.cuenta)throw Error(r.status===403?'Sin permiso para compartir zonas':'Intercambio pendiente');
     return opts.method?[]:r.json();
   }
   async function paginas(db,peticion,tipo,prefijo){
@@ -91,7 +97,12 @@ const SyncZonas=(()=>{
       if(filas.length<50)return resultado;
     }
   }
-  async function catalogo(db,peticion=movil){
+  const descargando=new Map();
+  function catalogo(db,peticion=movil){
+    if(!descargando.has(db.cuenta))descargando.set(db.cuenta,descargar(db,peticion).finally(()=>descargando.delete(db.cuenta)));
+    return descargando.get(db.cuenta);
+  }
+  async function descargar(db,peticion){
     const indice=await paginas(db,peticion,'indice','gps.z.');
     const anteriores=await vigentes(db);
     let cambios=false;
@@ -112,6 +123,19 @@ const SyncZonas=(()=>{
     }
     if(cambios)await db.poner('meta','catalogoGPS',anteriores);
     return cambios;
+  }
+  // El original editable manda en su dispositivo. La copia de la cuenta puede
+  // seguir siendo la versión previa si todavía hay cambios locales sin publicar.
+  function combinar(propias,recibidas){
+    const claves=new Set(propias.map(z=>z.claveOrigen).filter(Boolean));
+    const ids=new Set(propias.map(z=>z.id));
+    const remotas=recibidas.filter(z=>!ids.has(z.id)).map(z=>
+      claves.has(z.clave)?{...z,archivada:true}:z);
+    const porId=new Map(recibidas.map(r=>[r.id,r]));
+    return [...propias.map(z=>{
+      const r=porId.get(z.id);
+      return r&&!r.archivada?{...z,clave:r.clave,datos:{...z.datos,entorno:r.datos.entorno}}:z;
+    }),...remotas];
   }
   function unir(cobertura){
     const marcas={};
@@ -194,6 +218,6 @@ const SyncZonas=(()=>{
     const lista=await paginas(db,enviar,'listar',raiz);
     for(const r of lista)if(!r.valor?.deleted)await enviar(db,{tipo:'retirar',clave:r.clave});
   }
-  return {version,publicar,catalogo,vigentes,subir,avances,guardados,retirar,enviar,unir,equivalencias,prefijo};
+  return {version,publicar,catalogo,vigentes,combinar,subir,avances,guardados,retirar,enviar,unir,equivalencias,prefijo};
 })();
 if(typeof module!=='undefined')module.exports=SyncZonas;

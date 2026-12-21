@@ -8,7 +8,7 @@ const PilotoMovil=(()=>{
     if(typeof maplibregl!=='undefined')return Promise.resolve();
     if(!motorMapa)motorMapa=new Promise((ok,fallo)=>{
       const script=document.createElement('script');
-      script.src='rutas/maplibre-gl.js?v=17';
+      script.src='rutas/maplibre-gl.js?v=18';
       script.onload=()=>ok();
       script.onerror=()=>{motorMapa=null;script.remove();fallo(Error('Mapa no disponible'))};
       document.head.append(script);
@@ -91,13 +91,15 @@ const PilotoMovil=(()=>{
       }
       if(!hayRed()){estadoGPS('Sin conexión. El progreso se enviará al recuperar la red.');return}
       const alumnoId=S.vista==='iniciar'?S.iniciar?.alumno_id:S.flujo?.alumno_id;
+      let pendiente=false;
+      try{await SyncZonas.publicar(db,EditorZonas.reunir,true)}catch{pendiente=true}
       const nuevas=await SyncZonas.catalogo(db);
       if(!visible()||cuentaActual()!==db.cuenta)return;
       if(nuevas)document.querySelector('dialog.rt[open]')?.dispatchEvent(new Event('zonas-gps'));
       if(nuevas&&S.vista==='iniciar'&&S.iniciar)await preparar(S.iniciar,false);
       await SyncZonas.subir(db);
       if(alumnoId&&await SyncZonas.avances(db,alumnoId)&&S.vista==='iniciar'&&S.iniciar&&cuentaActual()===db.cuenta)await preparar(S.iniciar,false);
-      estadoGPS('Zonas al día. El progreso se comparte al terminar la práctica.');
+      estadoGPS(pendiente?'Hay zonas pendientes de compartir. Revisa Editar mapa.':'Zonas al día. El progreso se comparte al terminar la práctica.');
       if(!SINCRONIZAR_RUTAS)return;
       const lista=await db.sincronizar();
       if(lista&&db.cuenta===cuentaActual())await db.completarCalles();
@@ -116,7 +118,7 @@ const PilotoMovil=(()=>{
       for(const z of r.datos.zonasLocales||[])if(ids.has(z.id))z.id=ids.get(z.id);
     }
     const propias=await EditorZonas.locales(db);
-    return [...registros.filter(r=>!r.deleted&&!r.retirada),...copias,...catalogo,...propias,...remotas.filter(r=>!locales.has(ProgresoGPS.prefijo(r.id)))];
+    return [...registros.filter(r=>!r.deleted&&!r.retirada),...copias,...SyncZonas.combinar(propias,catalogo),...remotas.filter(r=>!locales.has(ProgresoGPS.prefijo(r.id)))];
   }
   const corresponde=(r,id)=>r.portatil?(!r.datos.permiso||r.datos.permiso.toUpperCase()===alumno(id)?.permiso?.toUpperCase()):r.alumno_id===id;
   async function importar(f,db){
@@ -308,7 +310,39 @@ const PilotoMovil=(()=>{
     const r=(await visibles(db)).find(r=>r.tipo==='sesion'&&(op.cuerpo.cid?r.datos.cid===op.cuerpo.cid:r.datos.practicas.includes(op.cuerpo.practica_id)));
     if(r){r.datos.practicas=json.practica_ids;await db.guardar('sesion',r.datos,r.alumno_id,r.id);sincronizar()}
   }
-  async function abrir(F=null,revision=false){
+  async function integrar(F,contenedor){
+    try{await abrir(F,false,contenedor)}catch{contenedor.querySelector('dialog.rt')?.close()}
+    if(!contenedor.isConnected||contenedor.querySelector('dialog[open]'))return;
+    const b=document.createElement('button');
+    b.className='btn btn-sec-osc';b.textContent='Mapa no disponible · Reintentar';
+    b.onclick=()=>{b.disabled=true;integrar(F,contenedor)};
+    contenedor.replaceChildren(b);
+  }
+  function controlesMapa(v){
+    const ampliar=v.q('.rt-cab button');
+    const centrar=document.createElement('button');
+    centrar.className='rt-centrar';
+    centrar.setAttribute('aria-label','Centrar en mi posición');
+    centrar.innerHTML='<svg class="ic" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>';
+    centrar.onclick=()=>v.q('#rt-centro').click();
+    v.q('.rt-mapa').append(centrar);
+    ampliar.className='rt-ampliar';
+    ampliar.dataset.rapido='';
+    const ajustar=grande=>{
+      v.d.classList.toggle('rt-detalle',grande);
+      ampliar.setAttribute('aria-expanded',String(grande));
+      ampliar.setAttribute('aria-label',grande?'Reducir mapa':'Ampliar mapa y ver controles');
+      ampliar.innerHTML=grande?'Reducir':'<svg class="ic" width="21" height="21" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>';
+    };
+    ajustar(false);
+    ampliar.onclick=()=>{
+      const grande=!v.d.classList.contains('rt-detalle');
+      ajustar(grande);
+      const curso=v.d.closest('#v-curso');
+      curso.scrollTop=grande?curso.scrollTop+v.d.getBoundingClientRect().top-curso.getBoundingClientRect().top:0;
+    };
+  }
+  async function abrir(F=null,revision=false,contenedor=null){
     if(!visible())return;
     const db=base();
     let datos;
@@ -317,7 +351,8 @@ const PilotoMovil=(()=>{
     if(db.cuenta!==cuentaActual()||!visible())return;
     try{await cargarMapa()}catch{toast('El mapa no está disponible. Conéctate y vuelve a abrirlo.',5000);return}
     if(!visible()||cuentaActual()!==db.cuenta)return;
-    const v=VistaRuta.ventana(revision?'Revisar recorrido':F?'En ruta':'Rutas y mapas',db);
+    if(contenedor&&(!contenedor.isConnected||F!==S.flujo||S.vista!=='curso'||F.cerrada||F.cancelada))return;
+    const v=VistaRuta.ventana(revision?'Revisar recorrido':F?'En ruta':'Rutas y mapas',db,contenedor);
     if(!v)return;
     const plan=datos.find(r=>['asignacion','zonaGPS'].includes(r.tipo)&&r.id===F?.plan&&corresponde(r,F.alumno_id))?.datos;
     const previa=revision?datos.find(r=>r.id===F.gpsId)?.datos:null;
@@ -558,13 +593,17 @@ const PilotoMovil=(()=>{
     v.d.classList.add('rt-conduccion');
     v.panel.innerHTML='<button class="btn btn-sec btn-peq" id="rt-pantalla">Mantener encendida</button><h3 id="rt-sig">Buscando posición…</h3><p id="rt-faltan"></p><div class="rt-row"><button class="btn btn-sec" id="rt-centro">Centrar</button><button class="btn btn-pri" id="rt-recalcular">Recalcular</button></div>';
     const reintentar=document.createElement('button');
-    reintentar.className='btn btn-sec rt-item';reintentar.textContent='Reintentar GPS';reintentar.hidden=true;
+    reintentar.className='btn btn-sec rt-item rt-reintentar';reintentar.textContent='Reintentar GPS';reintentar.hidden=true;
     reintentar.onclick=async()=>{
       if(F!==S.flujo||F.cerrada||F.sinGps||F.pausada_ms||!visible())return;
       reintentar.disabled=true;
       try{await parar(F);await reanudar(F)}finally{reintentar.disabled=false}
     };
     v.panel.append(reintentar);
+    if(contenedor){
+      controlesMapa(v);
+      if(!plan&&!F.trayecto)v.d.classList.add('rt-libre');
+    }
     const areas=await db.leer('meta','areas')||[];
     const clasificar=F.trayecto?await Trayectos.motor(db,F.trayecto):null;
     const nombres=F.trayecto?Trayectos.etiquetas(F.trayecto):null;
@@ -572,31 +611,45 @@ const PilotoMovil=(()=>{
     const estimar=CortesGPS.vista(v,plan?.ruta?.linea);
     const libre=!plan&&ZonaMovil.libre(v,datos.filter(z=>z.tipo==='zonaGPS'&&!z.archivada&&corresponde(z,F.alumno_id)),
       datos.filter(r=>['sesion','avanceGPS'].includes(r.tipo)&&r.alumno_id===F.alumno_id).map(r=>r.datos),F);
-    let siguiendo=true,anterior=0;
+    let siguiendo=true,anterior=0,pausaMostrada=null;
     if(zona)zona.conducir(()=>{siguiendo=false;v.q('#rt-centro').textContent='Centrar'});
     v.map.on('dragstart',()=>{siguiendo=false;v.q('#rt-centro').textContent=zona?'Centrar':'Volver a mi posición'});
     const actualizar=async()=>{
       if(!v.d.open||F!==S.flujo||F.cerrada||F.cancelada||!visible()){v.d.close();return}
-      if(F.sinGps||F.pausada_ms){v.estado(F.sinGps?'GPS desactivado':'En pausa');v.q('#rt-sig').textContent=plan?.nombre||'Práctica libre';return}
+      const pausa=F.pausada_ms;
+      if(F.sinGps||pausa){
+        v.d.classList.remove('rt-activo');
+        reintentar.hidden=true;
+        v.estado(F.sinGps?'GPS desactivado':'En pausa');
+        v.q('#rt-sig').textContent=plan?.nombre||'Práctica libre';
+        // Al volver desde Hoy se reconstruye el último trazado sin reactivar el GPS.
+        if(F.sinGps||pausaMostrada===pausa)return;
+      }
       const lecturas=await leer(F),pos=lecturas.at(-1);
-      if(!v.d.open||F!==S.flujo)return;
+      if(!v.d.open||F!==S.flujo||F.pausada_ms!==pausa||F.cancelada||F.cerrada)return;
+      pausaMostrada=pausa;
+      if(pausa&&!pos)return;
       if(zona)zona.actualizar(lecturas);
       const problema=Conduccion.aviso();
       const antiguo=!pos||Date.now()-pos[2]>30000;
-      reintentar.hidden=!problema&&!antiguo;
-      if(problema||antiguo){
+      reintentar.hidden=!!pausa||(!problema&&!antiguo);
+      if(!pausa&&(problema||antiguo)){
+        v.d.classList.remove('rt-activo');
         v.estado(problema||'Sin señal GPS reciente');
         v.q('#rt-sig').textContent=problema==='Ubicación no permitida'?'Permite la ubicación en el navegador':'Buscando posición…';
         if(actual){if(!zona)v.info('Última posición conocida');actual=null}
         return;
       }
-      v.estado(MapaRuta.cubierto(pos,areas)||plan?.entorno?'GPS activo':'Fuera del mapa descargado');
+      if(!pausa){
+        v.estado(MapaRuta.cubierto(pos,areas)||plan?.entorno?'GPS activo':'Fuera del mapa descargado');
+        v.d.classList.add('rt-activo');
+      }
       if(actual?.[2]===pos[2])return;
       if(v.q('.rt-aviso').textContent==='Esperando una posición GPS.')v.aviso('');
       const tramos=MotorRuta.tramos(lecturas,F.cortes);
       if(tramos.length>1)estimar(tramos,CortesGPS.extremos(tramos,F));
       if(siguiendo){
-        if(!actual)v.map.jumpTo({center:pos.slice(0,2),zoom:16});
+        if(!actual)v.map.jumpTo({center:pos.slice(0,2),zoom:contenedor?15:16});
         else{
           const pixel=v.map.project(pos.slice(0,2)),lienzo=v.map.getContainer();
           const margen=Math.min(lienzo.clientWidth,lienzo.clientHeight)*.24;
@@ -634,7 +687,7 @@ const PilotoMovil=(()=>{
     };
     v.boton('#rt-pantalla',Conduccion.alternar);Conduccion.estado();
     v.boton('#rt-centro',()=>{siguiendo=true;v.q('#rt-centro').textContent='Centrar';if(actual&&zona)v.map.jumpTo({center:actual.slice(0,2),zoom:16});else if(actual)v.map.panTo(actual.slice(0,2));else if(ruta)v.encuadrar(ruta.linea);else v.aviso('Esperando una posición GPS.')});
-    if(zona||SERVICIO_RUTAS.startsWith('http:'))v.q('#rt-recalcular').style.display='none';
+    if(!plan||zona||SERVICIO_RUTAS.startsWith('http:'))v.q('#rt-recalcular').style.display='none';
     v.boton('#rt-recalcular',async()=>{
       if(!actual||!plan||!hayRed())throw Error('Se necesita posición, ruta y conexión');
       ruta=await MapaRuta.calcular([{coords:[actual]},...pendientes,plan.paradas.at(-1)]);
@@ -655,5 +708,5 @@ const PilotoMovil=(()=>{
     if(!visible()||I.tipo==='pista')return '';
     return '<div class="card card-pad rt-iniciar"><div class="rt-eleccion" hidden><label>Trayecto habitual<select id="rt-trayecto" class="campo"><option value="">Sin desglose por trayecto</option></select></label><small id="rt-acumulado"></small></div><label>Recorrido o zona GPS<select id="rt-asignada" class="campo"><option value="">Práctica libre</option></select></label><div id="rt-resumen" aria-live="polite"></div><button class="lnk" onclick="RutaMovil.abrir()">Ver rutas y mapas</button>'+(gps()?'<label class="rt-gps"><input type="checkbox" onchange="S.iniciar.sinGps=!this.checked" '+(I.sinGps?'':'checked')+'> Registrar GPS durante la clase</label><small>La pantalla se mantendrá encendida si el dispositivo lo permite. En la web deja AulaMovil visible.</small>':'<small>GPS no disponible. Abre la web con HTTPS y permite la ubicación.</small>')+'</div>';
   }
-  return {comprobarPerfil,visible,permitido,alternar,controles,iniciar,parar,reanudar,preparar,abrir,finalizar,asociar,sincronizar};
+  return {comprobarPerfil,visible,permitido,alternar,controles,iniciar,parar,reanudar,preparar,abrir,integrar,finalizar,asociar,sincronizar};
 })();

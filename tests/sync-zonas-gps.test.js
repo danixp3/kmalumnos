@@ -14,9 +14,34 @@ test('a mano alzada conserva la entrada de una forma irregular y limita el ruido
     ps.push(Z.interpolar(borde[i-1],borde[i],j/90).map(x=>x/111320));
   }
   const forma=E.manoAlzada(ps);
-  expect(forma.length).toBeLessThanOrEqual(64);
+  expect(forma.length).toBeLessThan(20);
   expect(E.recortar([[-.001,.001],[.003,.001]],[forma])).toHaveLength(2);
   expect(()=>E.manoAlzada([[0,0]])).toThrow();
+});
+test('se conservan los detalles a mano alzada y por puntos más allá de 64 vértices',()=>{
+  const puntos=Array.from({length:256},(_,i)=>{
+    const r=(i%2?480:500)/111320,a=i*Math.PI/128;
+    return [r*Math.cos(a),r*Math.sin(a)];
+  });
+  E.comprobar(puntos);
+  const libre=E.manoAlzada([...puntos,puntos[0]]);
+  expect(libre.length).toBeGreaterThan(200);
+  expect(E.recortar([[-.01,0],[.01,0]],[libre])).toHaveLength(1);
+  const cruzado=puntos.slice();
+  [cruzado[160],cruzado[90]]=[cruzado[90],cruzado[160]];
+  expect(()=>E.comprobar(cruzado)).toThrow(/cruza/);
+});
+test('al recibir la zona propia conserva los límites y oculta la versión remota desactualizada',()=>{
+  const propia={id:'nueva',claveOrigen:'gps.z.1',contornos:[[]],datos:zona};
+  const anterior={id:'antigua',clave:'gps.z.1',datos:zona};
+  const otra={id:'otra',clave:'gps.z.2',datos:zona};
+  const [a,b,c]=S.combinar([propia],[anterior,otra]);
+  expect(a).toEqual(propia);expect(b.archivada).toBe(true);expect(c).toEqual(otra);
+  expect(anterior.archivada).toBeUndefined();
+  const recibida={...anterior,id:'nueva',datos:{...zona,entorno:[]}};
+  const juntas=S.combinar([propia],[recibida]);
+  expect(juntas).toHaveLength(1);
+  expect(juntas[0]).toMatchObject({clave:'gps.z.1',contornos:[[]],datos:{entorno:[]}});
 });
 test('renombrar mantiene la versión, cambiar calles protege el historial anterior',async()=>{
   const db=base(),clave='gps.z.'+cuenta;

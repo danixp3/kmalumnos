@@ -79,7 +79,7 @@ const BarriosGPS=(()=>{
   }
   let indice;
   async function leer(){
-    const r=await fetch('rutas/calles-barrios.bin?v=17');
+    const r=await fetch('rutas/calles-barrios.bin?v=18');
     if(!r.ok||!r.body)throw Error('Conecta el dispositivo para obtener las calles.');
     return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
   }

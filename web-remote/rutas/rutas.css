@@ -290,3 +290,47 @@ dialog.rt.modal[open]{animation:modalIos .5s var(--ios)}
 .rt .rt-cortes{margin:12px 0 16px}
 .rt .rt-cortes .btn{gap:10px;font-variant-numeric:tabular-nums}
 .rt .rt-cortes p:last-child{margin-bottom:0}
+
+/* La práctica muestra el mismo mapa en pequeño y al ampliarlo. */
+#v-curso .rt-integrado {
+  position:relative; inset:auto; width:100%; height:auto; max-height:none;
+  margin:0; border:0; padding:0; border-radius:0; box-shadow:none; animation:none; will-change:auto;
+}
+.rt-integrado.rt.hoja .rt-body { display:flex; flex-direction:column-reverse; flex:none; }
+.rt-integrado.rt .rt-mapa { height:clamp(200px,30dvh,360px); border-radius:16px; overflow:hidden; }
+.rt-integrado.rt.hoja .rt-panel { padding:0; border:0; overflow:visible; }
+.rt-integrado.rt.hoja .rt-cab {
+  position:absolute; inset:8px 8px auto 10px; padding:0; display:flex; align-items:start;
+  justify-content:space-between; background:none; pointer-events:none; z-index:5;
+}
+.rt-integrado .rt-cab strong { display:none; }
+.rt-integrado.rt.hoja .rt-cab small:not(:empty) {
+  margin-top:3px; max-width:calc(100% - 58px); height:auto; padding:6px 10px; gap:7px;
+  background:var(--curso-bg); color:var(--sobre-oscura); font:600 14px/1.1 var(--font); white-space:normal;
+}
+.rt-integrado .rt-cab small::before { content:""; width:7px; height:7px; border-radius:50%; flex:none; background:var(--amber); }
+.rt-integrado.rt-activo .rt-cab small::before { background:var(--ok); }
+.rt-integrado :is(.rt-ampliar,.rt-centrar) {
+  background:var(--curso-bg); color:var(--sobre-oscura); border:none; display:grid; place-items:center;
+  min-width:44px; height:44px; border-radius:13px; margin-left:auto; pointer-events:auto;
+}
+.rt-integrado .rt-centrar { position:absolute; bottom:30px; right:8px; z-index:3; color:var(--amber); }
+.rt-integrado.rt .rt-creditos { font-size:clamp(10px,2.85vw,12px); }
+.rt-integrado.rt .rt-pin[title="Posición"] {
+  width:19px; height:19px; font-size:0; border:3px solid var(--sobre-oscura);
+  box-shadow:0 0 0 7px color-mix(in srgb,var(--ok) 23%,transparent);
+}
+.rt-integrado:not(.rt-detalle) .rt-panel > :not(#rt-sig,.rt-reintentar),
+.rt-integrado.rt-libre:not(.rt-detalle) #rt-sig,
+.rt-integrado:not(.rt-detalle) :is(.rt-fondo,.maplibregl-control-container) { display:none; }
+/* Un gesto vertical sobre el plano compacto desplaza la práctica. */
+.rt-integrado:not(.rt-detalle) .rt-lienzo { pointer-events:none; }
+.rt-integrado:not(.rt-detalle) .rt-info { top:auto; bottom:32px; left:10px; right:60px; }
+.rt-integrado:not(.rt-detalle) .rt-info span:not(:empty) { font-size:16px; padding:7px 10px; }
+.rt-integrado.rt:not(.rt-detalle) .rt-mapa .rt-generado:not([hidden]) { top:54px; bottom:auto; font-size:12px; }
+.rt-integrado.rt-detalle.rt .rt-cab { position:static; align-items:center; padding-bottom:6px; }
+.rt-integrado.rt-detalle .rt-ampliar { padding:0 12px; color:var(--amber); font:600 16px var(--font); }
+.rt-integrado.rt-detalle .rt-centrar { display:none; }
+.rt-integrado.rt-detalle .rt-mapa { height:clamp(245px,53dvh,610px); }
+.rt-integrado.rt-detalle .rt-panel { margin-top:10px; }
+.rt-integrado.rt-detalle .rt-panel .rt-row { flex-wrap:wrap; }

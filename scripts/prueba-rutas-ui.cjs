@@ -4,7 +4,8 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--enable-unsafe-swiftshader']});
  try{
- const page=await browser.newPage({viewport:{width:1180,height:740},serviceWorkers:'block'});
+ const page=await browser.newPage({viewport:{width:1180,height:740},serviceWorkers:'block',
+   ...(process.env.SOLO_CURSO?{deviceScaleFactor:2,isMobile:true,hasTouch:true}:{})});
  page.setDefaultTimeout(7000);
  const errores=[];
  page.on('pageerror',e=>{errores.push(e.message);console.error(e.stack.slice(0,600))});
@@ -39,6 +40,9 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f});
    return r.abort();
  });
+ if(process.env.SOLO_CURSO){
+   await require('./prueba-mapa-curso.cjs')(page,uid);assert.deepEqual(errores,[]);return;
+ }
  if(process.env.SOLO_PROGRESO){
    await require('./prueba-progreso.cjs')(page,uid);assert.deepEqual(errores,[]);return;
  }
