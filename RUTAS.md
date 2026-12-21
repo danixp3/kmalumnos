@@ -1,8 +1,8 @@
-# Rutas de AulaMovil · web v16 · escritorio v1.43.0
+# Rutas de AulaMovil · web v17 · escritorio v1.43.0
 
 La primera entrega es para una autoescuela. La configuración, los puntos didácticos y los datos de alumnos se aíslan por cuenta local y por empresa en la nube. El despliegue comercial queda para otra fase. No utilizar con alumnos reales hasta completar la validación del piloto.
 
-## Recorridos anteriores · web v17 preparada, pendiente de publicación
+## Recorridos anteriores · web v17 publicada el 21 de diciembre
 
 En el mismo dispositivo, perfil y navegador o icono que usaste para grabar, abre **Hoy → Rutas y mapas → Prácticas en este dispositivo**. Si allí puedes ver la línea de la práctica, el **Mapa de progreso** puede aprovecharla incluso al crear una zona después. No borres los datos del navegador. La lista de prácticas, los kilómetros y los nombres de zonas marcados a mano no contienen el trazado.
 

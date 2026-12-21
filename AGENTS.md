@@ -107,9 +107,9 @@ HISTORIAL.md  → historial de tareas cerradas (leer solo si hace falta contexto
 - Fechas como strings `YYYY-MM-DD` sin zona horaria; Supabase/Vercel funcionan en UTC.
 
 ## Estado actual (solo el estado vivo — al cerrar tareas, resumir aquí y archivar el detalle en HISTORIAL.md)
-_Última actualización: 2026-12-21 (web v16 y Windows v1.43.0 publicados, web v17 preparada). Consultar también HISTORIAL.md y los últimos commits._
+_Última actualización: 2026-12-21 (web v17 y Windows v1.43.0 publicados). Consultar también HISTORIAL.md y los últimos commits._
 
-- **Recorridos anteriores (2026-12-21, web v17 pendiente de publicación).** El mapa de progreso aprovecha el trazado local de prácticas anteriores a la zona. Estimaciones identificadas y sin envío a la nube. Ver RUTAS.md.
+- **Recorridos anteriores (2026-12-21, web v17 publicada).** El mapa de progreso aprovecha el trazado local de prácticas anteriores a la zona. Estimaciones identificadas y sin envío a la nube. Ver RUTAS.md.
 
 - **Alumnos por perfil (2026-12-21, web v16 publicada).** En Mapa de progreso, selección y comparación muestran solo alumnos asignados al profesor activo. Se actualizan al recibir la lista. Windows conserva el ámbito por sucursal.
 
