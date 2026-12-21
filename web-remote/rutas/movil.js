@@ -8,7 +8,7 @@ const PilotoMovil=(()=>{
     if(typeof maplibregl!=='undefined')return Promise.resolve();
     if(!motorMapa)motorMapa=new Promise((ok,fallo)=>{
       const script=document.createElement('script');
-      script.src='rutas/maplibre-gl.js?v=15';
+      script.src='rutas/maplibre-gl.js?v=16';
       script.onload=()=>ok();
       script.onerror=()=>{motorMapa=null;script.remove();fallo(Error('Mapa no disponible'))};
       document.head.append(script);
@@ -18,6 +18,7 @@ const PilotoMovil=(()=>{
   const identidad=()=>clave()&&JSON.stringify([clave(),S.perfil.nombre]);
   const permitido=()=>!!autorizado&&autorizado===identidad();
   async function comprobarPerfil(){
+    if(autorizado&&autorizado!==identidad())document.querySelector('#zg-alumno')?.closest('dialog.rt')?.close();
     autorizado=null;
     const perfil=identidad();
     if(!perfil||!globalThis.crypto?.subtle||RutaMovil!==PilotoMovil)return;
@@ -356,15 +357,20 @@ const PilotoMovil=(()=>{
         const visor=VistaRuta.ventana('Mapa de progreso',db);
         if(!visor)return;
         visor.panel.innerHTML='<div class="rt-row rt-modos"><button id="rt-avance" class="btn btn-sec">Progreso</button><button id="rt-zonas" class="btn btn-sec">Editar mapa</button></div><section id="rt-editor-zonas" hidden></section>';
-        const vigente=()=>visible()&&cuentaActual()===db.cuenta&&visor.d.open;
-        const editor=EditorZonas.crear(visor,db,S.alumnos||[],{
+        const profesor=S.perfil.id;
+        const vigente=()=>visible()&&cuentaActual()===db.cuenta&&S.perfil?.id===profesor&&visor.d.open;
+        const misAlumnos=()=>(S.alumnos||[]).filter(a=>a.profesor_id===profesor);
+        const editor=EditorZonas.crear(visor,db,misAlumnos(),{
           movil:true,nombres:S.zonas||[],vigente,
           leerZonas:async()=> (await visibles(db)).filter(z=>z.tipo==='zonaGPS'),
           leerSesiones:async aid=>(await visibles(db,aid)).filter(r=>r.alumno_id===aid&&['sesion','avanceGPS'].includes(r.tipo))
         });
         visor.map.on('click',e=>editor.click(e.lngLat.toArray()));
         for(const modo of ['zonas','avance'])visor.q('#rt-'+modo).onclick=()=>editor.cambiar(modo);
-        visor.q('#zg-alumno').value=inicio?.alumno_id||'';
+        visor.d.addEventListener('rt-alumnos',()=>{
+          if(vigente())editor.actualizarAlumnos(misAlumnos());
+        });
+        if(inicio?.alumno_id&&misAlumnos().some(a=>a.id===inicio.alumno_id))visor.q('#zg-alumno').value=inicio.alumno_id;
         editor.cambiar('avance');
         visor.d.addEventListener('close',()=>{if(inicio&&inicio===S.iniciar&&visible())preparar(inicio,false)});
       };

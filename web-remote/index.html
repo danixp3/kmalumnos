@@ -727,24 +727,24 @@ try { var t = localStorage.getItem('km_tema'); if (t !== 'claro' && t !== 'oscur
 <div id="estado-red" hidden role="status" onclick="hojaPendientes()"></div>
 <div id="toast" hidden></div>
 
-<link rel="stylesheet" href="rutas/maplibre-gl.css?v=15"><link rel="stylesheet" href="rutas/rutas.css?v=15">
-<script src="rutas/config.js?v=15"></script>
-<script src="rutas/motor.js?v=15"></script>
-<script src="rutas/zonas.js?v=15"></script>
-<script src="rutas/zonas-sync.js?v=15"></script>
-<script src="rutas/datos.js?v=15"></script>
-<script src="rutas/red-cortes.js?v=15"></script>
-<script src="rutas/cortes.js?v=15"></script>
-<script src="rutas/trayectos.js?v=15"></script>
-<script src="rutas/ciudades.js?v=15"></script>
-<script src="rutas/mapa.js?v=15"></script>
-<script src="rutas/interfaz.js?v=15"></script>
-<script src="rutas/conduccion.js?v=15"></script>
-<script src="rutas/barrios.js?v=15"></script>
-<script src="rutas/progreso.js?v=15"></script>
-<script src="rutas/editor-zonas.js?v=15"></script>
-<script src="rutas/zonas-movil.js?v=15"></script>
-<script src="rutas/movil.js?v=15"></script>
+<link rel="stylesheet" href="rutas/maplibre-gl.css?v=16"><link rel="stylesheet" href="rutas/rutas.css?v=16">
+<script src="rutas/config.js?v=16"></script>
+<script src="rutas/motor.js?v=16"></script>
+<script src="rutas/zonas.js?v=16"></script>
+<script src="rutas/zonas-sync.js?v=16"></script>
+<script src="rutas/datos.js?v=16"></script>
+<script src="rutas/red-cortes.js?v=16"></script>
+<script src="rutas/cortes.js?v=16"></script>
+<script src="rutas/trayectos.js?v=16"></script>
+<script src="rutas/ciudades.js?v=16"></script>
+<script src="rutas/mapa.js?v=16"></script>
+<script src="rutas/interfaz.js?v=16"></script>
+<script src="rutas/conduccion.js?v=16"></script>
+<script src="rutas/barrios.js?v=16"></script>
+<script src="rutas/progreso.js?v=16"></script>
+<script src="rutas/editor-zonas.js?v=16"></script>
+<script src="rutas/zonas-movil.js?v=16"></script>
+<script src="rutas/movil.js?v=16"></script>
 <script src="/offline.js"></script>
 <script>
 'use strict';
@@ -1580,6 +1580,7 @@ function aplicarBase({ vehiculos, alumnos, config, profesores }) {
   if (Array.isArray(profesores)) S.profesores = profesores;
   if (config && typeof config === 'object') { const c = config; S.zonas = Array.isArray(c.zonas) ? c.zonas : []; S.duracionClase = parseInt(c.duracion_clase_min) || 45; if (c.km_auto && c.km_auto.min > 0) S.kmAuto = c.km_auto; S.vapid = c.vapid_public || null; S.centro = c.centro || null; }
   sobreponerPendientes();
+  if (Array.isArray(alumnos)) document.querySelector('dialog.rt[open]')?.dispatchEvent(new Event('rt-alumnos'));
 }
 async function cargarBase() {
   const mia = ++S.cargaB; S.cargandoBase++;

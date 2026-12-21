@@ -9,7 +9,10 @@ module.exports=async function probar(page,uid){
     MapaRuta.crear=(...args)=>window.vista=crear(...args);
     const token='x.'+btoa(JSON.stringify({sub:uid}))+'.x';
     localStorage.setItem('km_sesion',JSON.stringify({user:{id:uid},refresh_token:'prueba',access_token:token,expires_at:Math.floor(Date.now()/1000)+3600}));
-    S.perfil={id:1,nombre:'Docente'};S.alumnos=[{id:1,nombre:'Primera'},{id:2,nombre:'Segunda'}];
+    S.perfil={id:1,nombre:'Docente'};
+    S.alumnos=[{id:1,nombre:'Primera',profesor_id:1},{id:2,nombre:'Segunda',profesor_id:1},
+      {id:3,nombre:'Otro perfil',profesor_id:2},{id:4,nombre:'Sin asignar',profesor_id:null},
+      {id:5,nombre:'Eliminado',profesor_id:1,deleted:true},{id:6,nombre:'Alumno anonimizado',profesor_id:1}];
     S.zonas=['Centro','A Ponte','Circuito 2'];S.hoy=S.fecha=fechaLocal();
     await RutaMovil.comprobarPerfil();RutaMovil.alternar();cerrarHoja();
     await RutaMovil.abrir();
@@ -68,6 +71,12 @@ module.exports=async function probar(page,uid){
     await RutaMovil.abrir();
   });
   await page.click('#rt-mapa-progreso');
+  const comprobarLista=async ids=>{
+    for(const campo of ['#zg-alumno','#zg-otro']){
+      assert.deepEqual(await page.locator(campo+' option').evaluateAll(os=>os.map(o=>o.value)),['',...ids]);
+    }
+  };
+  await comprobarLista(['1','2']);
   await page.selectOption('#zg-alumno','1');
   await page.waitForFunction(()=>document.querySelector('#zg-resultado').textContent.includes('1 práctica'));
   await page.selectOption('#zg-capa','frecuencia');
@@ -85,5 +94,26 @@ module.exports=async function probar(page,uid){
     }
   }
   await require('./prueba-satelite.cjs')(page,'progreso');
+  // La carga de red corrige asignaciones de la copia sin dejar la comparación anterior a la vista.
+  await page.evaluate(()=>aplicarBase({alumnos:S.alumnos.map(a=>a.id===2?{...a,profesor_id:2}:a)}));
+  await comprobarLista(['1']);
+  assert.equal(await page.inputValue('#zg-alumno'),'1');
+  assert.equal(await page.textContent('#zg-comparado'),'');
+  assert.ok(await page.locator('#zg-comparacion').isHidden());
+  await page.evaluate(()=>aplicarBase({alumnos:S.alumnos.map(a=>a.id===1?{...a,profesor_id:null}:a)}));
+  await comprobarLista([]);
+  assert.ok(await page.locator('#zg-alumno').isDisabled());
+  assert.equal(await page.textContent('#zg-resultado'),'');
+  // Dos perfiles de prueba con el mismo nombre verifican que manda el identificador.
+  await page.evaluate(async()=>{
+    S.perfil={id:2,nombre:'Docente'};S.flujo=null;
+    await RutaMovil.comprobarPerfil();RutaMovil.alternar();cerrarHoja();
+    S.vista='iniciar';S.iniciar={alumno_id:1};
+    await RutaMovil.abrir();
+  });
+  await page.click('#rt-mapa-progreso');
+  await comprobarLista(['2','3']);
+  assert.equal(await page.inputValue('#zg-alumno'),'');
+  console.log('PERFILES OK · selección, comparación, reasignación y cambio de perfil');
   console.log('MAPA DE PROGRESO OK · propuesta, edición manual, práctica libre, frecuencia y comparación');
 };

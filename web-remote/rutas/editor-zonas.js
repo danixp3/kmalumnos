@@ -133,10 +133,25 @@ const EditorZonas=(()=>{
       <div id="zg-resultado"></div><p id="zg-estado"></p><div id="zg-pendientes" data-rapido></div>`;
     panel.after(progreso);
     const alumno=q('#zg-alumno'),selector=q('#zg-zona');
-    for(const a of alumnos)if(!a.deleted&&!a.anonimizado_en&&!a.nombre?.startsWith('Alumno anonimizado')){
-      alumno.add(new Option([a.nombre,a.apellidos,a.permiso].filter(Boolean).join(' · '),String(a.id)));
+    let cargandoProgreso=false;
+    const disponible=a=>!a.deleted&&!a.anonimizado_en&&!a.nombre?.startsWith('Alumno anonimizado');
+    function actualizarAlumnos(lista){
+      alumnos=lista;
+      const opciones=alumnos.filter(disponible);
+      const vacio=movil&&!opciones.length;
+      let cambio=false;
+      for(const campo of [alumno,q('#zg-otro')]){
+        const anterior=campo.value;
+        campo.replaceChildren(new Option(vacio?'Sin alumnos asignados':'Selecciona un alumno',''));
+        for(const a of opciones)campo.add(new Option([a.nombre,a.apellidos,a.permiso].filter(Boolean).join(' · '),String(a.id)));
+        campo.disabled=vacio;
+        if(anterior&&opciones.some(a=>String(a.id)===anterior))campo.value=anterior;
+        if(campo.value!==anterior)cambio=true;
+      }
+      if(movil)q('#zg-comparacion').hidden=opciones.length<2;
+      if(!progreso.hidden&&!cargandoProgreso&&(cambio||!alumno.value))refrescar();
     }
-    q('#zg-otro').replaceChildren(...Array.from(alumno.options,o=>o.cloneNode(true)));
+    actualizarAlumnos(alumnos);
     if(movil){
       q('#zg-sync').textContent='Edición local en este dispositivo. Las zonas del ordenador se consultan en Progreso.';
       for(const campo of v.panel.querySelectorAll('select,input:not([type=checkbox])'))campo.classList.add('campo');
@@ -259,16 +274,16 @@ const EditorZonas=(()=>{
       buscar.oninput=filtrar;filtrar();
     }
     async function avance(encuadrar=true){
-      if(progreso.hidden||!v.d.open||!vigente())return;
+      if(progreso.hidden||cargandoProgreso||!v.d.open||!vigente())return;
       const n=++turno,aid=Number(alumno.value),otro=Number(q('#zg-otro').value);
       const actual=()=>turno===n&&vigente()&&v.d.open&&!progreso.hidden;
       if(encuadrar){limpiarAvance();v.aviso('')}
       if(!catalogo.some(z=>!z.archivada)||!aid){
-        v.info(!catalogo.some(z=>!z.archivada)?'Guarda una zona primero':'Selecciona un alumno');
+        v.info(!catalogo.some(z=>!z.archivada)?'Guarda una zona primero':alumno.options[0].text);
         v.estado('Progreso');return;
       }
       const plazos=await db.leer('meta','plazos')||{};
-      const valido=id=>alumnos.some(a=>a.id===id&&!a.deleted&&!a.anonimizado_en&&!a.nombre?.startsWith('Alumno anonimizado'))&&
+      const valido=id=>alumnos.some(a=>a.id===id&&disponible(a))&&
         (!plazos[id]||plazos[id]>(movil?fechaLocal():hoyISO()));
       if(!actual())return;
       if(!valido(aid)){limpiarAvance();v.info('Progreso no disponible');return}
@@ -602,10 +617,12 @@ const EditorZonas=(()=>{
       if(panel.hidden)for(const k of ['zg-limites','zg-vias','zg-trazo'])if(v.map.getSource(k))v.lineas(k,[],'azul');
       if(!si)v.estado('Solo local');
       if(!panel.hidden){v.estado('Zonas GPS');publicar()}
-      if(!progreso.hidden)carga.then(async()=>{
+      cargandoProgreso=!progreso.hidden;
+      if(cargandoProgreso)carga.then(async()=>{
         const t=turno;
         const actuales=await (leerZonas?leerZonas():locales(db,guardadas));
         if(t!==turno||progreso.hidden||!vigente())return;
+        cargandoProgreso=false;
         catalogo=actuales;
         alumno.value=q('#rt-alumno')?.value||alumno.value;
         const anterior=selector.value;
@@ -614,7 +631,7 @@ const EditorZonas=(()=>{
         refrescar();
       }).catch(()=>v.aviso('No se pudieron leer las zonas.'));
     }
-    return {activo,cambiar,click};
+    return {activo,cambiar,click,actualizarAlumnos};
   }
   return {crear,comprobar,recortar,reunir,manoAlzada,locales};
 })();
