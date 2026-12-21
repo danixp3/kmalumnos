@@ -27,6 +27,8 @@ async function editar(page){
   await terreno(-.0006,.00055);
   const resumen=()=>page.textContent('#zg-resumen');
   const primero=await resumen();
+  await require('./prueba-satelite.cjs')(page,'editor');
+  assert.equal(await resumen(),primero);
   await page.evaluate(({x,y})=>pulsar(x,y+.0003),{x,y});
   await page.waitForFunction(t=>document.querySelector('#zg-resumen').textContent!==t,primero);
   await page.click('#zg-atras');

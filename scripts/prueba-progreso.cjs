@@ -5,6 +5,8 @@ module.exports=async function probar(page,uid){
   await page.setViewportSize({width:390,height:780});
   await page.goto('http://localhost:8891/');
   await page.evaluate(async uid=>{
+    const crear=MapaRuta.crear;
+    MapaRuta.crear=(...args)=>window.vista=crear(...args);
     const token='x.'+btoa(JSON.stringify({sub:uid}))+'.x';
     localStorage.setItem('km_sesion',JSON.stringify({user:{id:uid},refresh_token:'prueba',access_token:token,expires_at:Math.floor(Date.now()/1000)+3600}));
     S.perfil={id:1,nombre:'Docente'};S.alumnos=[{id:1,nombre:'Primera'},{id:2,nombre:'Segunda'}];
@@ -82,5 +84,6 @@ module.exports=async function probar(page,uid){
       await page.screenshot({path:process.env.CAPTURA_RUTAS+'avance-'+width+'.png'});
     }
   }
+  await require('./prueba-satelite.cjs')(page,'progreso');
   console.log('MAPA DE PROGRESO OK · propuesta, edición manual, práctica libre, frecuencia y comparación');
 };

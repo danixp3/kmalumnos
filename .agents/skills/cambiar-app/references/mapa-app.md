@@ -102,7 +102,7 @@ Localizar siempre por **anclas** (cadenas literales, greppables); nunca por núm
 
 ## main.js
 
-**Blindaje (2026-10-07):** `webPreferences` con `sandbox: true`; `blindarVentana` (navegación solo a index.html, enlaces https al navegador del sistema, sin ventanas nuevas ni webview), permisos del navegador denegados salvo portapapeles, CSP en `index.html` (nada externo). Electron 44. **No añadir** recursos externos al renderer ni `window.open`: imprimir/PDF va por `documento-pdf` (ventana oculta sin JavaScript + `printToPDF`). Bloqueo con PIN (`bloqueo-*`, scrypt en `userData/bloqueo.json`), `cerrar-otras-sesiones` (`sync.cerrarOtrasSesiones`), legal (`abrir-legal`, `get-/aceptar-legal`, `set-centro-empresa`, `licencias-terceros`), adjuntos ejecutables bloqueados (`EXTENSIONES_EJECUTABLES`).
+**Blindaje (2026-10-07):** `webPreferences` con `sandbox: true`; `blindarVentana` (navegación solo a index.html, enlaces https al navegador del sistema, sin ventanas nuevas ni webview), permisos del navegador denegados salvo portapapeles, CSP en `index.html` (servidor local de mapas y acceso opcional a /wmts/pnoa-ma de www.ign.es para las fotos de Rutas, sin código externo). Electron 44. **No añadir** recursos externos al renderer ni `window.open`: imprimir/PDF va por `documento-pdf` (ventana oculta sin JavaScript + `printToPDF`). Bloqueo con PIN (`bloqueo-*`, scrypt en `userData/bloqueo.json`), `cerrar-otras-sesiones` (`sync.cerrarOtrasSesiones`), legal (`abrir-legal`, `get-/aceptar-legal`, `set-centro-empresa`, `licencias-terceros`), adjuntos ejecutables bloqueados (`EXTENSIONES_EJECUTABLES`).
 
 ## main.js (~420 líneas)
 
@@ -211,6 +211,8 @@ Luego `resetData`, sembrar `data.json` a mano (patrón `writeData(baseData())` d
 ## Rutas en desarrollo (2026-12-15)
 Ver RUTAS.md. Editor en renderer/rutas.js desde Alumnos, ficha y Reservas. Comparte web-remote/rutas con el móvil. db/rutas.js instala IPC y sync.intercambioRutas usa un cursor de revisión por cuenta con cola en IndexedDB. Es independiente del JSON y de la cola de clases. Probar scripts/prueba-rutas-ui.cjs y scripts/prueba-rutas-sql.cjs. Migración sin aplicar.
 Con el servidor de D activo, node scripts/comprobar-mapas.cjs valida Ourense y electron scripts/rutas-escritorio.cjs comprueba el editor con un perfil temporal.
+Selector Mapa / Satélite en web-remote/rutas/mapa.js. Probar con scripts/prueba-rutas-ui.cjs. Ver RUTAS.md para el alcance sin conexión.
+
 Zonas GPS y Mapa de progreso en web-remote/rutas/editor-zonas.js, barrios.js y progreso.js. renderer/zonas-gps.js conserva los reintentos de publicación. El IPC calles-zona de db/rutas.js lee zonas.sqlite generado con mapas/indexar-zonas.py. Los perímetros y versiones locales se guardan por cuenta en IndexedDB, meta/zonasGPS. La app comparte las calles y su contexto con sync.intercambioZonas. La migración 2026-12-17_zonas_gps.sql está aplicada, independiente de rutas. Probar scripts/prueba-zonas-sql.cjs. Exportar .aulazona es opcional. Ver RUTAS.md, tests/zonas-gps.test.js y tests/mapa-progreso.test.js.
 
 En Itinerario de renderer/rutas.js, #rt-directa usa los extremos de MotorRuta.xinzo. #rt-invertir solo aparece con paradas simples y recalcula por carretera. #rt-volver añade la vuelta. La descarga del mapa y el desglose por entornos viven en la web. Simular los tres botones con scripts/prueba-rutas-ui.cjs.

@@ -185,16 +185,17 @@ const EditorZonas=(()=>{
     v.map.on('moveend',mostrarRotulos);
     v.map.once('remove',borrarRotulos);
     function contornos(){
-      const lineas=catalogo.filter(z=>!z.archivada&&(!selector.value||z.id===selector.value))
-        .flatMap(z=>z.contornos||[]).map(ps=>[...ps,ps[0]]);
-      q('#zg-bordes').hidden=!lineas.length;
-      v.lineas('zg-perimetros',q('#zg-bordes input').checked?lineas:[],'fuerte',2,true);
+      const colores=['#41d8ff','#ffc44c','#e49aff','#61e4bc','#ff9377'];
+      const areas=catalogo.flatMap((z,i)=>z.archivada||(selector.value&&z.id!==selector.value)?[]:
+        (z.contornos||[]).filter(ps=>ps.length>=3).map(ps=>({ps,color:colores[i%colores.length]})));
+      q('#zg-bordes').hidden=!areas.length;
+      v.superficies(q('#zg-bordes input').checked?areas:[]);
     }
     q('#zg-bordes input').onchange=contornos;
     const capas=['pendientes','hechas','pocas','medias','muchas','elegida'];
     function limpiarAvance(){
       borrarRotulos();
-      if(v.map.getSource('zg-perimetros'))v.lineas('zg-perimetros',[],'fuerte',2,true);
+      if(v.map.getSource('zg-perimetros'))v.superficies([]);
       q('#zg-bordes').hidden=true;
       for(const k of capas)if(v.map.getSource('zg-'+k))v.lineas('zg-'+k,[],'verde');
       for(const k of ['resultado','estado','pendientes','comparado'])q('#zg-'+k).replaceChildren();
@@ -371,7 +372,7 @@ const EditorZonas=(()=>{
       if(lienzo.hidden)gesto=null;
       if(panel.hidden)return;
       const contornos=zona.terrenos.filter((_,i)=>i!==editando).map(t=>[...t.ps,t.ps[0]]);
-      v.lineas('zg-limites',contornos,'fuerte',2,true);
+      v.lineas('zg-limites',contornos,'fuerte',3,true);
       v.lineas('zg-vias',vias.map(c=>c.coords),'azul',4);
       v.lineas('zg-trazo',borrador.length>2?[borrador.concat([borrador[0]])]:[borrador],'fuerte',3);
       if(!libre)borrador.forEach((p,i)=>marcas.push(v.marca(p,String(i+1),'Mover esquina','var(--rt-fuerte)',null,n=>{

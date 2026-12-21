@@ -1,4 +1,4 @@
-// Playwright. Datos inventados y peticiones interceptadas, sin red ni credenciales.
+// Playwright. Datos inventados y peticiones interceptadas. SATELITE_REAL=1 permite fotos públicas del IGN.
 const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 (async()=>{
@@ -11,6 +11,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
  const uid='11111111-1111-4111-8111-111111111111';
  await page.route('**/*',async r=>{
    const u=new URL(r.request().url()),p=u.pathname;
+   if(u.hostname==='www.ign.es')errores.push('Petición de fotos sin activar Satélite');
    if(p==='/route')return r.fulfill({json:{trip:{summary:{length:5.2,time:780},legs:[{shape:'????',maneuvers:[]}]}}});
    if(p.startsWith('/tiles/')){
      if(process.env.ZONAS_REALES&&u.origin==='http://127.0.0.1:7070'){
@@ -28,9 +29,13 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
    if(p==='/desktop'){
     const html=fs.readFileSync('index.html','utf8');
     const scripts=html.match(/<link rel="stylesheet" href="web-remote\/rutas[\s\S]*?renderer\/rutas.js"><\/script>/)[0];
-    return r.fulfill({contentType:'text/html',body:'<!DOCTYPE html><meta charset="UTF-8"><link rel="stylesheet" href="/styles.css"><body>'+scripts});
+    return r.fulfill({contentType:'text/html',body:'<!DOCTYPE html><meta charset="UTF-8">'+html.match(/<meta http-equiv="Content-Security-Policy"[^>]+>/)[0]+'<link rel="stylesheet" href="/styles.css"><body>'+scripts});
    }
    const f=p==='/styles.css'||p.startsWith('/renderer/')||p.startsWith('/web-remote/')?p.slice(1):'web-remote'+(p==='/'?'/index.html':p);
+   if(p==='/'){
+     const politica=require('../web-remote/vercel.json').headers.flatMap(r=>r.headers).find(h=>h.key==='Content-Security-Policy');
+     return r.fulfill({path:f,headers:{'Content-Security-Policy':politica.value}});
+   }
    if(fs.existsSync(f)&&fs.statSync(f).isFile())return r.fulfill({path:f});
    return r.abort();
  });

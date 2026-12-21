@@ -25,7 +25,7 @@ Aplicación de escritorio (Windows) para una autoescuela: gestiona vehículos, a
 ```
 main.js       → proceso principal Electron: ventana, IPC handlers, auto-updater
 preload.js    → contextBridge, expone window.api al renderer
-index.html    → SPA (solo HTML), enlaza styles.css y los 49 <script> de renderer/ (CSP: nada externo)
+index.html    → SPA (solo HTML), enlaza styles.css y los 49 <script> de renderer/ (CSP con acceso limitado a las teselas del IGN y al servidor de mapas local)
 styles.css    → CSS de la app de escritorio (sistema ámbar/tinta), temas [data-theme="oscuro"/"negro"], paleta de gráficos
 fonts/        → Barlow, Barlow Condensed, IBM Plex Mono (woff2 locales; también en web-remote/fonts/)
 renderer/     → UI (vanilla JS) dividida en 43 <script> clásicos (globales, no módulos ES),
@@ -107,7 +107,9 @@ HISTORIAL.md  → historial de tareas cerradas (leer solo si hace falta contexto
 - Fechas como strings `YYYY-MM-DD` sin zona horaria; Supabase/Vercel funcionan en UTC.
 
 ## Estado actual (solo el estado vivo — al cerrar tareas, resumir aquí y archivar el detalle en HISTORIAL.md)
-_Última actualización: 2026-12-21 (web v14 y Windows v1.42.0 publicados). Consultar también HISTORIAL.md y los últimos commits._
+_Última actualización: 2026-12-21 (web v14 y Windows v1.42.0 publicados, vista de satélite pendiente de publicación). Consultar también HISTORIAL.md y los últimos commits._
+
+- **Vista de satélite (2026-12-21, pendiente de publicación).** Selector Mapa / Satélite en Rutas de móvil y Windows. Fotos del IGN bajo demanda y límites locales en color. Sin internet vuelve al plano. Caché preparada v15. Ver RUTAS.md.
 
 - **Mapa de progreso (2026-12-21, web v14 y Windows v1.42.0 publicados).** Alumnos → Rutas y móvil → Rutas y mapas. Propuestas editables, práctica libre por varias zonas, metros únicos, frecuencias y comparación. Actualización automática verificada. Pendiente prueba en iPhone. Ver MAPA-DE-PROGRESO.md y RUTAS.md para el alcance y lo pendiente.
 

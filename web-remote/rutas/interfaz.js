@@ -16,6 +16,9 @@ const VistaRuta=(()=>{
     const estado=t=>q('.rt-cab small').textContent=t;
     let mapa;
     const faltaMapa='Falta mapa para esta zona.';
+    const servidor='Comprueba el servidor de mapas del ordenador.';
+    const conFotos=()=>q('.rt-mapa').classList.contains('rt-satelite');
+    let falloLocal=false;
     let consulta=0;
     async function comprobarZona(){
       const n=++consulta;
@@ -25,13 +28,14 @@ const VistaRuta=(()=>{
       const centro=mapa.map.getCenter().toArray();
       d.classList.toggle('zg-sin-base',!MapaRuta.cubierto(centro,areas||[]));
       const avisoActual=q('.rt-aviso').textContent;
-      if(d.classList.contains('zg-plano')||MapaRuta.cubierto(centro,areas||[])){
+      if(conFotos()||d.classList.contains('zg-plano')||MapaRuta.cubierto(centro,areas||[])){
         if(avisoActual===faltaMapa)aviso('');
       }else if(!avisoActual)aviso(faltaMapa);
     }
     try{
       mapa=MapaRuta.crear(q('.rt-lienzo'),db,()=>{
-        if(escritorio&&!q('.rt-aviso').textContent)aviso('Comprueba el servidor de mapas del ordenador.');
+        if(escritorio)falloLocal=true;
+        if(escritorio&&!conFotos()&&!q('.rt-aviso').textContent)aviso(servidor);
       });
     }catch{
       d.close();d.remove();
@@ -39,6 +43,11 @@ const VistaRuta=(()=>{
       if(typeof toast==='function')toast(mensaje,5000);else window.alert(mensaje);
       return null;
     }
+    q('.rt-mapa').addEventListener('rt-fondo',()=>{
+      const actual=q('.rt-aviso').textContent;
+      if(conFotos()&&[servidor,faltaMapa].includes(actual))aviso('');
+      if(!conFotos()&&falloLocal&&!actual)aviso(servidor);
+    });
     if(!escritorio&&SERVICIO_RUTAS.startsWith('http:'))mapa.map.on('idle',comprobarZona);
     d.addEventListener('close',()=>{mapa.map.remove();d.remove()});
     const boton=(selector,accion)=>{

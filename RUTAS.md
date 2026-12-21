@@ -2,6 +2,14 @@
 
 La primera entrega es para una autoescuela. La configuración, los puntos didácticos y los datos de alumnos se aíslan por cuenta local y por empresa en la nube. El despliegue comercial queda para otra fase. No utilizar con alumnos reales hasta completar la validación del piloto.
 
+## Mapa y Satélite · preparado para la web v15 y Windows, pendiente de publicación
+
+En Rutas, pulsa **Satélite** abajo a la derecha para ver fotos aéreas de España. Puedes seguir dibujando y alternar con **Mapa** sin cambiar de posición ni perder el trabajo. En el mapa de progreso, **Ver límites guardados aquí** muestra los contornos disponibles en este dispositivo con rellenos translúcidos y bordes de distintos colores. Los colores identifican áreas y se repiten cada cinco zonas. Las calles conservan su propio indicador de progreso.
+
+Cada apertura empieza en **Mapa**. Al elegir **Satélite** se solicitan imágenes a [PNOA MA © IGN](https://pnoa.ign.es/pnoa-imagen/visualizadores-y-servicios-web) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). El IGN recibe la dirección IP y las teselas solicitadas, que indican el área visible y el nivel de zoom. Las solicitudes omiten credenciales, alumno y trazado GPS. Las fotos requieren conexión y quedan fuera de la descarga de mapas. Ante un fallo vuelve el plano habitual, que en el móvil debe descargarse previamente para verlo sin red.
+
+Para comprobar fotos reales de Ourense, activar SATELITE_REAL=1 con scripts/prueba-rutas-ui.cjs. Por defecto se simulan las fotos. La prueba incluye desconexión, respuesta 503 y recuperación.
+
 ## Mapa de progreso · publicado el 21 de diciembre, caché v14
 
 1. En Windows abre **Alumnos → Rutas → Zonas GPS → Usar mis zonas de prácticas**. En móvil o tablet abre **Rutas y mapas → Mapa de progreso → Editar mapa**. Activa previamente el piloto y descarga la cartografía para ver el fondo al circular sin conexión.
