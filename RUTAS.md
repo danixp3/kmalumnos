@@ -1,8 +1,8 @@
-# Rutas de AulaMovil · web v13 · escritorio v1.41.0
+# Rutas de AulaMovil · web v14 · escritorio v1.42.0
 
 La primera entrega es para una autoescuela. La configuración, los puntos didácticos y los datos de alumnos se aíslan por cuenta local y por empresa en la nube. El despliegue comercial queda para otra fase. No utilizar con alumnos reales hasta completar la validación del piloto.
 
-## Mapa de progreso · desarrollo local del 21 de diciembre, caché v14
+## Mapa de progreso · publicado el 21 de diciembre, caché v14
 
 1. En Windows abre **Alumnos → Rutas → Zonas GPS → Usar mis zonas de prácticas**. En móvil o tablet abre **Rutas y mapas → Mapa de progreso → Editar mapa**. Activa previamente el piloto y descarga la cartografía para ver el fondo al circular sin conexión.
 2. Busca un nombre de Ajustes o elige otra referencia. Se ofrecen 23 centros de barrio o localidad y 17 referencias adicionales. Las propuestas por proximidad y los recuadros de los puntos de interés son orientativos. Ajusta las esquinas, pulsa **Detectar calles**, añade o excluye tramos y guarda. **Por delimitar** conserva el nombre para dibujar. Una marca manual antigua no certifica el recorrido.
@@ -10,7 +10,7 @@ La primera entrega es para una autoescuela. La configuración, los puntos didác
 4. En **Mapa de progreso** elige alumno, todas las zonas o una concreta, y completado, frecuencia o pendientes. Pulsa una etiqueta para acercarte a la zona. La distancia compartida solo entra una vez en el total. La lista agrupa por nombre y muestra el máximo de visitas de un tramo de la calle. Las vías sin nombre se agrupan como «Sin nombre».
 5. Los borradores del móvil se guardan en ese navegador por cuenta. El índice de edición móvil cubre los entornos de Ourense y Xinzo. Los diseños creados en Windows conservan el intercambio de calles con la cuenta. Las versiones anteriores del diseño solo permiten recuperar la cobertura donde se conserve la geometría antigua. Las grabaciones antiguas simplificadas no se reinterpretan como GPS fiable.
 
-**Intercambio previsto en v14.** Una fila de marcas por zona compartida y sesión con el esquema existente. Las filas adicionales tienen una referencia estable, se corrigen por separado y se agrupan por sesión. Frecuencia por pasadas en el móvil de origen y por prácticas en los datos recibidos. Ni el trazado completo ni las zonas adicionales que se guardaron solo localmente en v13 se envían. Validado con cuenta y servidor simulados. Sin migraciones ni publicación.
+**Intercambio en v14.** Una fila de marcas por zona compartida y sesión con el esquema existente. Las filas adicionales tienen una referencia estable, se corrigen por separado y se agrupan por sesión. Frecuencia por pasadas en el móvil de origen y por prácticas en los datos recibidos. Ni el trazado completo ni las zonas adicionales que se guardaron solo localmente en v13 se envían. Intercambio validado con cuenta y servidor simulados. Publicación sin migraciones. Verificado el índice de edición sin red tras la instalación de la caché en producción. Pendiente la prueba real en iPhone con sesión.
 
 **Cartografía.** Referencias y calles © [OpenStreetMap y colaboradores](https://www.openstreetmap.org/copyright), extracto de Geofabrik Galicia, ODbL. Regenerar el paquete comprimido de calles con `python mapas/barrios.py zonas.sqlite web-remote/rutas/calles-barrios.bin` usando el índice de esta edición. Los puntos de referencia están en `web-remote/rutas/barrios.js`. Ejecutar `node scripts/prueba-rutas-ui.cjs` con `SOLO_PROGRESO=1` para el caso de dos zonas, sin servicios externos.
 
